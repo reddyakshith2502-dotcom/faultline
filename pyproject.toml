@@ -1,0 +1,24 @@
+[project]
+name = "faultline"
+version = "1.2.0"
+description = "Adversarial pre-deployment and live-incident AI agent powered by Hindsight persistent memory."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "hindsight-client>=0.4.0",
+    "groq>=0.11.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+band = ["band-sdk>=9.0.0"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]

@@ -1,11 +1,14 @@
-"""Thin, resilient wrapper around the Hindsight client for FaultLine."""
+"""Thin, thread-safe wrapper around the Hindsight client for FaultLine."""
 from __future__ import annotations
 
+import logging
 import os
 import re
 from typing import Any
 
 from hindsight_client import Hindsight
+
+logger = logging.getLogger("faultline.memory")
 
 ID_RE = re.compile(r"\b(?:INC|CHG|COUP|RB)-\d+\b")
 
@@ -33,22 +36,27 @@ class Memory:
 
         self.bank_id = bank_id or os.getenv("HINDSIGHT_BANK_ID", "faultline")
 
-    def ensure_bank(self) -> None:
+    def _target(self, bank_id: str | None) -> str:
+        return (bank_id or self.bank_id).strip() or self.bank_id
+
+    def ensure_bank(self, bank_id: str | None = None) -> str:
         """Create or update the Hindsight memory bank with graceful signature fallbacks."""
+        target = self._target(bank_id)
         attempts = (
-            {"bank_id": self.bank_id, "name": "FaultLine", "reflect_mission": BANK_MISSION, "retain_mission": BANK_MISSION},
-            {"bank_id": self.bank_id, "name": "FaultLine", "mission": BANK_MISSION},
-            {"bank_id": self.bank_id, "name": "FaultLine"},
+            {"bank_id": target, "name": "FaultLine", "reflect_mission": BANK_MISSION, "retain_mission": BANK_MISSION},
+            {"bank_id": target, "name": "FaultLine", "mission": BANK_MISSION},
+            {"bank_id": target, "name": "FaultLine"},
         )
         for kwargs in attempts:
             try:
                 self.client.create_bank(**kwargs)
-                return
+                return target
             except TypeError:
                 continue
-            except Exception:
-                # Bank likely already exists or the server is temporarily unreachable.
-                return
+            except Exception as exc:
+                logger.debug("ensure_bank skipped for %s: %s", target, exc)
+                return target
+        return target
 
     def retain(
         self,
@@ -56,9 +64,11 @@ class Memory:
         context: str = "",
         document_id: str | None = None,
         tags: list[str] | None = None,
+        bank_id: str | None = None,
     ) -> Any:
         """Store a single operational memory item in Hindsight."""
-        kwargs: dict[str, Any] = {"bank_id": self.bank_id, "content": content}
+        target = self._target(bank_id)
+        kwargs: dict[str, Any] = {"bank_id": target, "content": content}
         if context:
             kwargs["context"] = context
         if document_id:
@@ -69,17 +79,17 @@ class Memory:
         try:
             return self.client.retain(**kwargs)
         except TypeError:
-            # Older client versions only accept bank_id and content.
-            return self.client.retain(bank_id=self.bank_id, content=content)
+            return self.client.retain(bank_id=target, content=content)
 
-    def retain_batch(self, items: list[dict[str, Any]]) -> int:
+    def retain_batch(self, items: list[dict[str, Any]], bank_id: str | None = None) -> int:
         """Store multiple memory items in one batch request, falling back to single retains."""
         if not items:
             return 0
 
+        target = self._target(bank_id)
         if hasattr(self.client, "retain_batch"):
             try:
-                self.client.retain_batch(bank_id=self.bank_id, items=items)
+                self.client.retain_batch(bank_id=target, items=items)
                 return len(items)
             except TypeError:
                 pass
@@ -90,19 +100,21 @@ class Memory:
                 context=item.get("context", ""),
                 document_id=item.get("document_id"),
                 tags=item.get("tags"),
+                bank_id=target,
             )
         return len(items)
 
-    def recall(self, query: str, max_tokens: int = 2048) -> list[dict[str, Any]]:
+    def recall(self, query: str, max_tokens: int = 2048, bank_id: str | None = None) -> list[dict[str, Any]]:
         """Query Hindsight for relevant past incidents, changes, couplings, and runbooks."""
         clean_query = (query or "").strip()
         if not clean_query:
             return []
 
+        target = self._target(bank_id)
         try:
-            res = self.client.recall(bank_id=self.bank_id, query=clean_query, max_tokens=max_tokens)
+            res = self.client.recall(bank_id=target, query=clean_query, max_tokens=max_tokens)
         except TypeError:
-            res = self.client.recall(bank_id=self.bank_id, query=clean_query)
+            res = self.client.recall(bank_id=target, query=clean_query)
 
         out: list[dict[str, Any]] = []
         for record in getattr(res, "results", []) or []:

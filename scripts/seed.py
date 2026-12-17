@@ -32,10 +32,14 @@ def load_records(only_ids: set[str] | None = None) -> list[dict]:
     return [r for r in records if r["id"] in only_ids]
 
 
-def seed(memory: Memory | None = None, only_ids: set[str] | None = None) -> int:
+def seed(
+    memory: Memory | None = None,
+    only_ids: set[str] | None = None,
+    bank_id: str | None = None,
+) -> int:
     """Ensure the bank exists and retain all selected historical records in batch."""
     memory = memory or Memory()
-    memory.ensure_bank()
+    target_bank = memory.ensure_bank(bank_id=bank_id)
     records = load_records(only_ids)
     items = [
         {
@@ -46,7 +50,7 @@ def seed(memory: Memory | None = None, only_ids: set[str] | None = None) -> int:
         }
         for r in records
     ]
-    count = memory.retain_batch(items)
+    count = memory.retain_batch(items, bank_id=target_bank)
     for r in records:
         print(f"retained {r['id']}: {r['title']}")
     return count

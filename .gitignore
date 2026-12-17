@@ -1,5 +1,7 @@
 .env
+.env.local
 .venv/
+.vercel/
 __pycache__/
 *.pyc
 agent_config.yaml

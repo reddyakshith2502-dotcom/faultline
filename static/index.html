@@ -736,6 +736,114 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
   margin:1px 2px;
 }
 .empty{color:var(--muted);font-size:13.5px;line-height:1.55}
+
+/* Copy Button & Catalog Modal */
+.copy-btn{
+  font:inherit;
+  font-size:11.5px;
+  font-weight:600;
+  padding:4px 10px;
+  border-radius:6px;
+  border:1px solid var(--line-strong);
+  background:var(--panel);
+  color:var(--ink-2);
+  cursor:pointer;
+  transition:all .15s;
+}
+.copy-btn:hover{border-color:var(--brass);background:var(--brass-bg)}
+.copy-btn:disabled{opacity:.45;cursor:default}
+
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(15,19,27,.55);
+  backdrop-filter:blur(4px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  z-index:50;
+}
+.modal-backdrop.open{display:flex}
+.modal{
+  width:min(820px,100%);
+  max-height:86vh;
+  background:var(--panel);
+  border:1px solid var(--line-strong);
+  border-top:3px solid var(--brass);
+  border-radius:12px;
+  box-shadow:0 24px 60px rgba(10,14,22,.32);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.modal-head{
+  padding:14px 18px;
+  border-bottom:1px solid var(--line);
+  background:var(--panel-alt);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.modal-head h2{
+  font-family:"Newsreader",Georgia,serif;
+  font-size:20px;
+  margin:0;
+}
+.modal-filters{
+  padding:10px 18px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  background:#fdfcf9;
+}
+.modal-list{
+  padding:14px 18px;
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.cat-card{
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:12px 14px;
+  background:var(--panel);
+}
+.cat-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:5px;
+  flex-wrap:wrap;
+}
+.cat-id{
+  font-family:"JetBrains Mono",monospace;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--ink);
+}
+.cat-kind{
+  font-family:"JetBrains Mono",monospace;
+  font-size:10.5px;
+  text-transform:uppercase;
+  padding:2px 7px;
+  border-radius:4px;
+  background:var(--brass-bg);
+  color:var(--brass);
+  border:1px solid rgba(176,132,56,.3);
+}
+.cat-title{font-weight:600;font-size:14px;margin-bottom:4px}
+.cat-services{
+  font-family:"JetBrains Mono",monospace;
+  font-size:11px;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.cat-body{font-size:13px;line-height:1.5;color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -766,6 +874,7 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
       <label for="modelSelect">Model</label>
       <select id="modelSelect" aria-label="Select LLM model"></select>
     </div>
+    <button type="button" id="catalogBtn" class="hdr-btn">History catalog</button>
     <button type="button" id="seedBtn" class="hdr-btn primary">Load incident history</button>
     <button type="button" id="resetBtn" class="hdr-btn">New empty memory</button>
   </div>
@@ -837,7 +946,10 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
   <aside class="panel" aria-label="Memory Recall and Confidence Inspector">
     <div class="panel-head">
       <span class="panel-title">Memory Recall &amp; Confidence</span>
-      <span class="panel-meta" id="recallCount">awaiting review</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="panel-meta" id="recallCount">awaiting review</span>
+        <button type="button" id="copyBtn" class="copy-btn" disabled>Copy Report</button>
+      </div>
     </div>
     <div class="inspector-tabs" role="tablist" aria-label="Inspector filter">
       <button type="button" class="tab-btn" data-tab="all" role="tab" aria-selected="true">All Recalls</button>
@@ -849,6 +961,26 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
     </div>
   </aside>
 </main>
+
+<div class="modal-backdrop" id="catalogModal" role="dialog" aria-modal="true" aria-labelledby="catalogTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2 id="catalogTitle">Operational History Catalog</h2>
+        <div class="panel-meta" id="catalogMeta">Loading records…</div>
+      </div>
+      <button type="button" id="closeCatalogBtn" class="copy-btn">Close</button>
+    </div>
+    <div class="modal-filters" id="catalogFilters">
+      <button type="button" class="pill-btn" data-kind="" aria-pressed="true">All</button>
+      <button type="button" class="pill-btn" data-kind="incident" aria-pressed="false">Incidents</button>
+      <button type="button" class="pill-btn" data-kind="change" aria-pressed="false">Changes</button>
+      <button type="button" class="pill-btn" data-kind="coupling" aria-pressed="false">Couplings</button>
+      <button type="button" class="pill-btn" data-kind="runbook" aria-pressed="false">Runbooks</button>
+    </div>
+    <div class="modal-list" id="catalogList"></div>
+  </div>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -922,6 +1054,9 @@ let lastResponse = null;
 let seededCount = 0;
 let totalRecalls = 0;
 let totalCitations = 0;
+let activeBank = sessionStorage.getItem('faultline_bank') || '';
+let catalogRecords = [];
+let catalogKind = '';
 
 function updateCurve() {
   const s1 = $('stage1'), s2 = $('stage2'), s3 = $('stage3');
@@ -1021,7 +1156,12 @@ async function api(path, opts) {
 
 async function refreshStatus() {
   try {
-    const s = await api('/api/status');
+    const q = activeBank ? `?bank_id=${encodeURIComponent(activeBank)}` : '';
+    const s = await api('/api/status' + q);
+    if (!activeBank && s.bank) {
+      activeBank = s.bank;
+      sessionStorage.setItem('faultline_bank', activeBank);
+    }
     $('dot').className = 'dot';
     $('status').textContent = `bank ${s.bank} · ${s.seeded} records`;
     $('telBank').textContent = s.bank;
@@ -1045,11 +1185,88 @@ async function refreshStatus() {
   }
 }
 
+function renderCatalog() {
+  const items = catalogKind
+    ? catalogRecords.filter(r => r.kind === catalogKind)
+    : catalogRecords;
+  $('catalogMeta').textContent = `${items.length} of ${catalogRecords.length} operational records in data/incidents.json`;
+  $('catalogList').innerHTML = items.map(r => `<div class="cat-card">
+    <div class="cat-top">
+      <span class="cat-id">${esc(r.id)} · ${esc(r.date)}</span>
+      <span class="cat-kind">${esc(r.kind)}</span>
+    </div>
+    <div class="cat-title">${esc(r.title)}</div>
+    <div class="cat-services">Services: ${r.services.map(esc).join(', ')}</div>
+    <div class="cat-body">${esc(r.narrative)}</div>
+  </div>`).join('');
+}
+
+$('catalogBtn').onclick = async () => {
+  $('catalogModal').classList.add('open');
+  if (!catalogRecords.length) {
+    try {
+      const res = await api('/api/incidents');
+      catalogRecords = res.records || [];
+    } catch (e) {
+      $('catalogMeta').textContent = 'Failed to load catalog: ' + e.message;
+      return;
+    }
+  }
+  renderCatalog();
+};
+
+$('closeCatalogBtn').onclick = () => $('catalogModal').classList.remove('open');
+$('catalogModal').onclick = e => {
+  if (e.target === $('catalogModal')) $('catalogModal').classList.remove('open');
+};
+document.querySelectorAll('#catalogFilters .pill-btn').forEach(btn => {
+  btn.onclick = () => {
+    catalogKind = btn.dataset.kind || '';
+    document.querySelectorAll('#catalogFilters .pill-btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    renderCatalog();
+  };
+});
+
+$('copyBtn').onclick = async () => {
+  if (!lastResponse) return;
+  const d = lastResponse;
+  const t = d.trace || {};
+  const cited = (d.grounded_citations || []).join(', ') || 'None';
+  const steps = (d.safe_steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n');
+  const md = [
+    `## FaultLine Change Review — ${d.verdict || 'INFO'} (${d.confidence ?? 0}% confidence)`,
+    `- **Bank:** \`${t.bank || activeBank || 'faultline'}\``,
+    `- **Model:** \`${t.model || ''}\``,
+    `- **Grounded Citations:** ${cited}`,
+    '',
+    d.reply || '',
+    steps ? `\n### Recommended Safe Sequence\n${steps}` : '',
+  ].filter(Boolean).join('\n');
+  try {
+    await navigator.clipboard.writeText(md);
+    $('copyBtn').textContent = 'Copied!';
+    setTimeout(() => { $('copyBtn').textContent = 'Copy Report'; }, 1500);
+  } catch {
+    $('copyBtn').textContent = 'Copy failed';
+    setTimeout(() => { $('copyBtn').textContent = 'Copy Report'; }, 1500);
+  }
+};
+
 $('seedBtn').onclick = async () => {
   $('seedBtn').disabled = true;
   $('seedBtn').textContent = 'Loading…';
   try {
-    const r = await api('/api/seed', {method: 'POST'});
+    const r = await api('/api/seed', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({bank_id: activeBank || null})
+    });
+    if (r.bank) {
+      activeBank = r.bank;
+      sessionStorage.setItem('faultline_bank', activeBank);
+    }
     if (!turns && log.querySelector('.empty-card')) log.innerHTML = '';
     add('sys', `Retained ${r.retained} incident, change, coupling & runbook records into Hindsight bank "${esc(r.bank)}".`);
   } catch (e) {
@@ -1063,16 +1280,21 @@ $('seedBtn').onclick = async () => {
 $('resetBtn').onclick = async () => {
   $('resetBtn').disabled = true;
   try {
-    await api('/api/reset', {method: 'POST'});
+    const r = await api('/api/reset', {method: 'POST'});
+    if (r.bank) {
+      activeBank = r.bank;
+      sessionStorage.setItem('faultline_bank', activeBank);
+    }
     log.innerHTML = '';
     lastResponse = null;
+    $('copyBtn').disabled = true;
     turns = 0;
     totalRecalls = 0;
     totalCitations = 0;
     inspector.innerHTML = '<div class="empty">Fresh bank created. Memory is cold until you load history or record outcomes.</div>';
     $('msgCount').textContent = '0 reviews';
     $('recallCount').textContent = 'cold bank';
-    add('sys', 'Switched to a fresh empty Hindsight bank. Memory is cold.');
+    add('sys', `Switched to fresh empty Hindsight bank "${esc(activeBank)}". Memory is cold.`);
     refreshStatus();
   } catch (e) {
     add('sys', 'Reset failed: ' + esc(e.message));
@@ -1096,6 +1318,7 @@ function confidenceRing(pct) {
 
 function renderInspector(d) {
   lastResponse = d;
+  $('copyBtn').disabled = false;
   const t = d.trace || {};
   const v = d.verdict || 'INFO';
   const pct = d.confidence ?? 0;
@@ -1217,7 +1440,8 @@ $('form').onsubmit = async e => {
       body: JSON.stringify({
         message: payloadText,
         memory_on: memoryOn,
-        model: $('modelSelect').value || null
+        model: $('modelSelect').value || null,
+        bank_id: activeBank || null
       })
     });
     wait.remove();

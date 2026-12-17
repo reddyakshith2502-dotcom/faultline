@@ -1,6 +1,9 @@
 .venv/
+.vercel/
 .env
+.env.local
 .git/
+.github/
 __pycache__/
 *.pyc
 tests/

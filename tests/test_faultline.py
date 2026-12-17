@@ -229,6 +229,23 @@ class TestFaultLineAgent(unittest.TestCase):
         self.assertIn("checkout-api canary passed", res["trace"]["retained"][0])
 
 
+    def test_bank_id_isolation_per_request(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="default-bank")
+        agent = FaultLineAgent(
+            memory=memory,
+            llm=FakeLLM(
+                lambda **_kw: _msg_response(
+                    json.dumps({"reply": "Ok.", "verdict": "APPROVE", "confidence": 85, "citations": [], "safe_steps": []})
+                )
+            ),
+        )
+        res = agent.run("s1", "deploy check", memory_on=True, bank_id="custom-bank")
+        self.assertEqual(client.recall_calls, [("custom-bank", "deploy check")])
+        self.assertEqual(res["trace"]["bank"], "custom-bank")
+        self.assertEqual(memory.bank_id, "default-bank")
+
+
 class TestBandFormatting(unittest.TestCase):
     def test_format_reply_renders_sections(self):
         formatted = _format_reply(

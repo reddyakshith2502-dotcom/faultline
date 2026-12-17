@@ -1,6 +1,12 @@
 # FaultLine
 
+[![CI](https://github.com/reddyakshith2502-dotcom/faultline/actions/workflows/ci.yml/badge.svg)](https://github.com/reddyakshith2502-dotcom/faultline/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Adversarial Pre-Deployment & Live-Incident AI Agent Powered by Hindsight Persistent Memory**
+
+**Live App:** [`https://faultline-rho-lilac.vercel.app`](https://faultline-rho-lilac.vercel.app)
 
 Stateless AI assistants evaluate every deployment in isolation and cheerfully approve risky shortcuts. **FaultLine** acts like a principal reliability engineer with institutional memory—retaining past outages, risky change outcomes, hidden service couplings, and runbook effectiveness in [Hindsight](https://github.com/vectorize-io/hindsight), blocking unsafe releases before they hit production.
 
@@ -107,7 +113,8 @@ Mention `@FaultLine` inside any Band AI room:
 | `POST` | `/api/chat` | Run change review / triage (`message`, `memory_on`, `session_id`, `model`) |
 | `POST` | `/api/seed` | Batch-retain `data/incidents.json` into Hindsight |
 | `POST` | `/api/reset` | Switch to a fresh timestamped empty Hindsight bank |
-| `GET` | `/api/status` | Active bank, seeded count, dataset size, and model list |
+| `GET` | `/api/incidents` | Browse structured operational history (`?kind=incident\|change\|coupling\|runbook`) |
+| `GET` | `/api/status` | Active bank, seeded count, dataset size, and model list (`?bank_id=...`) |
 | `GET` | `/api/health` | Liveness probe |
 
 ---
@@ -126,19 +133,24 @@ python -m unittest discover -s tests -v
 
 ```text
 faultline/
+├── .github/workflows/ci.yml # GitHub Actions syntax + unit test CI
 ├── app.py                   # FastAPI server & API routes
 ├── band_agent.py            # Band AI SimpleAdapter remote agent runner
 ├── faultline/
 │   ├── agent.py             # Pre-recall, Groq tool loop, citation grounding
-│   └── memory.py            # Hindsight bank, batch retain, and recall wrapper
+│   └── memory.py            # Thread-safe Hindsight bank, batch retain, and recall wrapper
 ├── scripts/
 │   └── seed.py              # Dataset loader & batch seeder
 ├── data/
 │   └── incidents.json       # 14 synthetic incident, change, coupling & runbook records
 ├── static/
-│   └── index.html           # Editorial Memory Inspector UI
+│   └── index.html           # Editorial Memory Inspector UI + History Catalog
 ├── tests/
 │   └── test_faultline.py    # Deterministic unit tests
+├── pyproject.toml           # Project metadata & Ruff lint config
+├── LICENSE                  # MIT License
+├── vercel.json              # Vercel Python serverless configuration
 ├── requirements.txt
+├── requirements-band.txt
 └── .env.example
 ```

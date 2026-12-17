@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import time
@@ -10,6 +11,8 @@ from typing import Any
 from groq import Groq
 
 from .memory import Memory
+
+logger = logging.getLogger("faultline.agent")
 
 VALID_VERDICTS = frozenset({"BLOCK", "WARN", "APPROVE", "INFO"})
 MAX_HISTORY_MESSAGES = 24
@@ -143,7 +146,6 @@ class FaultLineAgent:
                     return llm.chat.completions.create(**kwargs), model
                 except Exception as exc:  # tool_use_failed, rate limit, transient API error
                     last_err = exc
-                    # Some models try to emit final JSON via a non-existent 'json' tool; retry plain text.
                     if use_tools and "tool_use_failed" in str(exc):
                         use_tools = None
         raise RuntimeError(f"LLM unavailable: {last_err}")
@@ -153,6 +155,7 @@ class FaultLineAgent:
         query: str,
         trace: dict[str, Any],
         recall_cache: dict[str, list[dict[str, Any]]],
+        bank_id: str | None = None,
     ) -> list[dict[str, Any]]:
         """Query Hindsight while deduplicating identical queries within the same turn."""
         key = _normalize_query(query)
@@ -160,7 +163,7 @@ class FaultLineAgent:
             return recall_cache[key]
 
         t0 = time.perf_counter()
-        hits = self.memory.recall(query)
+        hits = self.memory.recall(query, bank_id=bank_id)
         trace["timing"]["recall_ms"] += round((time.perf_counter() - t0) * 1000)
         recall_cache[key] = hits
         trace["recalls"].append({"query": query, "results": hits})
@@ -172,10 +175,15 @@ class FaultLineAgent:
         message: str,
         memory_on: bool = True,
         model: str | None = None,
+        bank_id: str | None = None,
     ) -> dict[str, Any]:
         """Run one review or triage turn and return verdict, grounded citations, and trace."""
         t_start = time.perf_counter()
+        active_bank = (bank_id or self.memory.bank_id).strip() or self.memory.bank_id
+        history_key = f"{active_bank}:{session_id}"
+
         trace: dict[str, Any] = {
+            "bank": active_bank,
             "recalls": [],
             "retained": [],
             "memory_on": memory_on,
@@ -185,16 +193,15 @@ class FaultLineAgent:
         }
         recall_cache: dict[str, list[dict[str, Any]]] = {}
 
-        hist = self.history.setdefault(session_id, [])
+        hist = self.history.setdefault(history_key, [])
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_MEMORY if memory_on else SYSTEM_COLD},
             *hist[-6:],
         ]
 
         if memory_on:
-            # Always pre-recall before the first LLM call so safety never depends on tool choice.
             try:
-                hits = self._recall_once(message, trace, recall_cache)
+                hits = self._recall_once(message, trace, recall_cache, bank_id=active_bank)
                 block = _format_hits(hits, "(no relevant memories)")
                 messages.append({"role": "system", "content": f"Hindsight recalled these memories:\n{block}"})
             except Exception as exc:
@@ -235,11 +242,10 @@ class FaultLineAgent:
                         {
                             "role": "tool",
                             "tool_call_id": call.id,
-                            "content": self._run_tool(call, trace, recall_cache),
+                            "content": self._run_tool(call, trace, recall_cache, bank_id=active_bank),
                         }
                     )
             else:
-                # Exhausted tool budget; force a final JSON answer with tools disabled.
                 resp, used_model = self._chat(messages, preferred_model=model)
                 trace["model"] = used_model
                 msg = resp.choices[0].message
@@ -247,10 +253,11 @@ class FaultLineAgent:
             trace["timing"]["llm_ms"] = round((time.perf_counter() - t_llm) * 1000)
             raw = msg.content or ""
         except Exception as exc:
+            logger.warning("Agent run failed (bank=%s): %s", active_bank, exc)
             trace["errors"].append(str(exc))
             trace["timing"]["total_ms"] = round((time.perf_counter() - t_start) * 1000)
             return self._finish(
-                session_id,
+                history_key,
                 message,
                 {"reply": f"Agent error: {exc}", "verdict": "INFO"},
                 trace,
@@ -258,13 +265,24 @@ class FaultLineAgent:
 
         trace["timing"]["total_ms"] = round((time.perf_counter() - t_start) * 1000)
         data = _extract_json(raw) or {"reply": raw.strip() or "No answer produced.", "verdict": "INFO"}
-        return self._finish(session_id, message, data, trace)
+        result = self._finish(history_key, message, data, trace)
+        logger.info(
+            "review bank=%s model=%s verdict=%s confidence=%s citations=%s total_ms=%s",
+            active_bank,
+            trace["model"],
+            result["verdict"],
+            result["confidence"],
+            result["grounded_citations"],
+            trace["timing"]["total_ms"],
+        )
+        return result
 
     def _run_tool(
         self,
         call: Any,
         trace: dict[str, Any],
         recall_cache: dict[str, list[dict[str, Any]]],
+        bank_id: str | None = None,
     ) -> str:
         try:
             args = json.loads(call.function.arguments or "{}")
@@ -279,7 +297,7 @@ class FaultLineAgent:
                 query = str(args.get("query", "")).strip()
                 if not query:
                     return "Error: query must be a non-empty string."
-                hits = self._recall_once(query, trace, recall_cache)
+                hits = self._recall_once(query, trace, recall_cache, bank_id=bank_id)
                 return _format_hits(hits, "No relevant memories.")
 
             if name == "record_outcome":
@@ -288,7 +306,12 @@ class FaultLineAgent:
                 if not summary:
                     return "Error: summary must be non-empty."
                 text = f"[engineer-reported, {outcome}] {summary}"
-                self.memory.retain(text, context="outcome reported during chat", tags=["outcome"])
+                self.memory.retain(
+                    text,
+                    context="outcome reported during chat",
+                    tags=["outcome"],
+                    bank_id=bank_id,
+                )
                 trace["retained"].append(text)
                 return "Stored in Hindsight."
         except Exception as exc:
@@ -299,7 +322,7 @@ class FaultLineAgent:
 
     def _finish(
         self,
-        session_id: str,
+        history_key: str,
         message: str,
         data: dict[str, Any],
         trace: dict[str, Any],
@@ -329,13 +352,12 @@ class FaultLineAgent:
             data["confidence"] = 0
 
         if data["ungrounded_citations"]:
-            # Never let the UI present an invented incident ID with high confidence.
             data["confidence"] = min(data["confidence"], 40)
 
-        updated = self.history.get(session_id, []) + [
+        updated = self.history.get(history_key, []) + [
             {"role": "user", "content": message},
             {"role": "assistant", "content": str(data.get("reply", ""))},
         ]
-        self.history[session_id] = updated[-MAX_HISTORY_MESSAGES:]
+        self.history[history_key] = updated[-MAX_HISTORY_MESSAGES:]
         data["trace"] = trace
         return data
