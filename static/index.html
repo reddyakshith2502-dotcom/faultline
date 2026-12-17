@@ -3,26 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FaultLine 2.0 — 3D Deployment Intelligence &amp; Reliability Platform</title>
+<title>FaultLine 2.0 — 3D Autonomous Reliability Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#eef2f7;
-  --surface:#ffffff;
+  --bg:#f5f7fc;
+  --surface:rgba(255,255,255,.86);
+  --surface-solid:#ffffff;
   --surface-2:#f8fafc;
-  --surface-3:#f1f5f9;
+  --surface-3:#eef2f7;
   --ink:#0f172a;
   --ink-2:#334155;
   --muted:#64748b;
-  --line:#dde4ee;
+  --line:rgba(148,163,184,.26);
   --line-2:#cbd5e1;
-  --accent:#2563eb;
-  --accent-2:#1d4ed8;
-  --accent-bg:#eff6ff;
-  --accent-line:#bfdbfe;
-  --violet:#6d28d9;
+  --accent:#4f46e5;
+  --accent-2:#2563eb;
+  --accent-bg:#eef2ff;
+  --accent-line:#c7d2fe;
+  --violet:#7c3aed;
   --violet-bg:#f5f3ff;
   --violet-line:#ddd6fe;
   --safe:#059669;
@@ -35,30 +36,27 @@
   --block-bg:#fef2f2;
   --block-line:#fecaca;
   --elev-panel:
-    0 18px 38px -12px rgba(15,23,42,.12),
-    0 6px 14px -4px rgba(15,23,42,.06),
+    0 24px 50px -14px rgba(15,23,42,.1),
+    0 8px 20px -6px rgba(79,70,229,.06),
     inset 0 1px 0 rgba(255,255,255,.95);
   --elev-card:
-    0 6px 16px -4px rgba(15,23,42,.08),
-    0 2px 4px -1px rgba(15,23,42,.04),
+    0 8px 20px -6px rgba(15,23,42,.07),
     inset 0 1px 0 rgba(255,255,255,.9);
-  --elev-btn:
-    0 3px 0 0 #cbd5e1,
-    0 5px 12px rgba(15,23,42,.08);
   --ease:cubic-bezier(.22,1,.36,1);
 }
 [data-theme="dark"]{
-  --bg:#080c16;
-  --surface:#111827;
+  --bg:#070b14;
+  --surface:rgba(15,23,42,.82);
+  --surface-solid:#111827;
   --surface-2:#162033;
   --surface-3:#1e293b;
-  --ink:#f1f5f9;
+  --ink:#f8fafc;
   --ink-2:#cbd5e1;
   --muted:#94a3b8;
-  --line:#243047;
+  --line:rgba(148,163,184,.18);
   --line-2:#334155;
   --accent:#38bdf8;
-  --accent-2:#0284c7;
+  --accent-2:#6366f1;
   --accent-bg:rgba(56,189,248,.12);
   --accent-line:rgba(56,189,248,.38);
   --violet:#a78bfa;
@@ -73,87 +71,58 @@
   --block:#fb7185;
   --block-bg:rgba(244,63,94,.14);
   --block-line:rgba(244,63,94,.42);
-  --elev-panel:
-    0 22px 44px -12px rgba(0,0,0,.6),
-    0 8px 18px -4px rgba(0,0,0,.45),
-    inset 0 1px 0 rgba(255,255,255,.07);
-  --elev-card:
-    0 8px 20px -4px rgba(0,0,0,.42),
-    inset 0 1px 0 rgba(255,255,255,.06);
-  --elev-btn:
-    0 3px 0 0 #0f172a,
-    0 5px 12px rgba(0,0,0,.35);
+  --elev-panel:0 24px 54px -12px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.07);
+  --elev-card:0 10px 24px -6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
 }
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
+html{scroll-behavior:smooth}
 body{
+  margin:0;
   font-family:"Inter",system-ui,-apple-system,sans-serif;
   background:
-    radial-gradient(ellipse 75% 50% at 10% -5%, rgba(37,99,235,.09), transparent),
-    radial-gradient(ellipse 65% 45% at 92% 105%, rgba(5,150,105,.07), transparent),
-    linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 55% at 18% 0%, rgba(99,102,241,.14), transparent),
+    radial-gradient(ellipse 70% 50% at 85% 15%, rgba(14,165,233,.13), transparent),
+    radial-gradient(ellipse 65% 45% at 50% 100%, rgba(168,85,247,.1), transparent),
     var(--bg);
-  background-size:100% 100%, 100% 100%, 34px 34px, 34px 34px, 100% 100%;
   color:var(--ink);
-  display:flex;
-  flex-direction:column;
   -webkit-font-smoothing:antialiased;
-  perspective:1400px;
 }
 
-::-webkit-scrollbar{width:6px;height:6px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
-[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#334155}
-
-/* Tactile 3D Top Bar */
+/* Sticky Glass Navbar */
 header{
-  background:linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+  position:sticky;top:0;z-index:30;
+  background:var(--surface);
+  backdrop-filter:blur(18px);
   border-bottom:1px solid var(--line);
-  padding:10px 20px;
-  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
-  box-shadow:0 6px 20px rgba(15,23,42,.06), inset 0 -1px 0 rgba(255,255,255,.7);
-  z-index:20;
+  padding:10px 24px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
-[data-theme="dark"] header{box-shadow:0 6px 24px rgba(0,0,0,.45)}
-
-.brand{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
 .logo-mark{
-  width:36px;height:36px;border-radius:10px;
-  background:linear-gradient(145deg,#3b82f6 0%,#1d4ed8 55%,#1e40af 100%);
-  box-shadow:
-    0 4px 0 #1e3a8a,
-    0 8px 16px rgba(37,99,235,.32),
-    inset 0 1px 1px rgba(255,255,255,.45);
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,#4f46e5 0%,#0ea5e9 100%);
+  box-shadow:0 6px 16px rgba(79,70,229,.3), inset 0 1px 1px rgba(255,255,255,.5);
   display:grid;place-items:center;flex-shrink:0;
-  transform:translateY(-1px);
 }
-.brand-text{display:flex;align-items:baseline;gap:8px}
-.brand h1{
-  font-family:"Plus Jakarta Sans",sans-serif;font-size:20px;font-weight:800;
-  margin:0;letter-spacing:-.025em;color:var(--ink);
-}
-.brand .ver{
-  font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;
+.brand h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:19px;font-weight:800;margin:0;letter-spacing:-.025em}
+.ver{
+  font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;
   color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);
-  padding:1px 7px;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+  padding:2px 7px;border-radius:999px;
 }
 header .spacer{flex:1}
 
 .status-pill{
   font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;color:var(--ink-2);
-  background:var(--surface);border:1px solid var(--line);
+  background:var(--surface-2);border:1px solid var(--line);
   padding:5px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;
-  box-shadow:inset 0 2px 4px rgba(15,23,42,.04);
 }
 .dot{width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 0 3px rgba(5,150,105,.18)}
-.dot.offline{background:var(--block);box-shadow:0 0 0 3px rgba(220,38,38,.18)}
+.dot.offline{background:var(--block)}
 
 .sel-group{
   display:inline-flex;align-items:center;gap:6px;
-  background:var(--surface-2);border:1px solid var(--line);border-radius:9px;
-  padding:3px 6px 3px 9px;box-shadow:inset 0 1px 2px rgba(15,23,42,.04);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px 6px 3px 9px;
 }
 .sel-group label{
   font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;
@@ -161,58 +130,110 @@ header .spacer{flex:1}
 }
 select{
   font:inherit;font-size:12px;font-weight:600;color:var(--ink);
-  background:var(--surface);border:1px solid var(--line-2);border-radius:6px;
-  padding:4px 8px;cursor:pointer;box-shadow:var(--elev-card);
+  background:var(--surface-solid);border:1px solid var(--line-2);border-radius:6px;
+  padding:4px 8px;cursor:pointer;
 }
-select:focus{outline:2px solid var(--accent);outline-offset:1px}
 
-/* Tactile 3D Push Buttons */
 .btn-3d{
-  font:inherit;font-size:12px;font-weight:600;border-radius:8px;
-  border:1px solid var(--line-2);background:linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+  font:inherit;font-size:12px;font-weight:600;border-radius:9px;
+  border:1px solid var(--line-2);background:var(--surface-solid);
   color:var(--ink);padding:7px 12px;cursor:pointer;
-  box-shadow:var(--elev-btn);
-  transition:transform .12s var(--ease), box-shadow .12s var(--ease);
+  box-shadow:0 2px 6px rgba(15,23,42,.06), 0 2px 0 var(--line-2);
+  transition:all .15s var(--ease);
 }
-.btn-3d:hover{transform:translateY(-1px)}
-.btn-3d:active{transform:translateY(2px);box-shadow:0 1px 0 0 var(--line-2)}
+.btn-3d:hover{transform:translateY(-1px);border-color:var(--accent)}
+.btn-3d:active{transform:translateY(1px);box-shadow:0 1px 0 var(--line-2)}
 .btn-3d:disabled{opacity:.55;cursor:wait;transform:none}
-
 .btn-3d.primary{
-  background:linear-gradient(180deg,#2563eb 0%,#1d4ed8 100%);
-  border-color:#1e40af;color:#fff;
-  box-shadow:0 3px 0 0 #1e3a8a, 0 6px 14px rgba(37,99,235,.28);
+  background:linear-gradient(135deg,#4f46e5 0%,#2563eb 100%);
+  border-color:#4338ca;color:#fff;
+  box-shadow:0 6px 18px rgba(79,70,229,.28), 0 2px 0 #3730a3;
 }
-.btn-3d.primary:active{box-shadow:0 1px 0 0 #1e3a8a}
+.toggle-btn[data-on="true"]{border-color:var(--safe-line);background:var(--safe-bg);color:var(--safe);box-shadow:0 2px 0 var(--safe-line)}
+.toggle-btn[data-on="false"]{border-color:var(--block-line);background:var(--block-bg);color:var(--block);box-shadow:0 2px 0 var(--block-line)}
+.voice-toggle[data-on="true"]{border-color:var(--accent-line);background:var(--accent-bg);color:var(--accent);box-shadow:0 2px 0 var(--accent-line)}
 
-.toggle-btn[data-on="true"]{
-  border-color:var(--safe-line);background:linear-gradient(180deg,#ecfdf5 0%,#d1fae5 100%);
-  color:#065f46;box-shadow:0 3px 0 0 #a7f3d0;
+/* Awwwards-Style Interactive 3D Hero Stage */
+.hero{
+  max-width:1380px;margin:0 auto;padding:20px 24px 10px;
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,500px);
+  gap:24px;align-items:center;
 }
-[data-theme="dark"] .toggle-btn[data-on="true"]{
-  background:rgba(16,185,129,.2);color:#6ee7b7;box-shadow:0 3px 0 0 #064e3b;
+@media(max-width:960px){.hero{grid-template-columns:1fr;padding-top:16px}}
+
+.hero-copy{padding:8px 0}
+.hero-kicker{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;
+  color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);
+  padding:5px 12px;border-radius:999px;margin-bottom:14px;
 }
-.toggle-btn[data-on="false"]{
-  border-color:var(--block-line);background:linear-gradient(180deg,#fef2f2 0%,#fee2e2 100%);
-  color:#991b1b;box-shadow:0 3px 0 0 #fecaca;
+.hero h2{
+  font-family:"Plus Jakarta Sans",sans-serif;font-size:clamp(28px,3.6vw,44px);
+  font-weight:800;line-height:1.08;letter-spacing:-.035em;margin:0 0 12px;
 }
-.voice-toggle[data-on="true"]{
-  border-color:var(--accent-line);background:linear-gradient(180deg,#eff6ff 0%,#dbeafe 100%);
-  color:#1e40af;box-shadow:0 3px 0 0 #bfdbfe;
+.hero h2 span{
+  background:linear-gradient(120deg,#4f46e5 0%,#0ea5e9 55%,#10b981 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
 }
-[data-theme="dark"] .voice-toggle[data-on="true"]{
-  background:rgba(56,189,248,.18);color:#7dd3fc;box-shadow:0 3px 0 0 #0c4a6e;
+.hero p{
+  font-size:15px;line-height:1.65;color:var(--muted);max-width:58ch;margin:0 0 18px;
+}
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-cta{
+  font:inherit;font-size:13.5px;font-weight:700;padding:10px 18px;border-radius:11px;
+  border:0;background:linear-gradient(135deg,#4f46e5 0%,#0ea5e9 100%);color:#fff;
+  cursor:pointer;text-decoration:none;
+  box-shadow:0 12px 26px rgba(79,70,229,.28);transition:transform .16s var(--ease);
+}
+.hero-cta:hover{transform:translateY(-2px)}
+
+/* Real-Time WebGL 3D Orb Stage (Nisa-inspired organic 3D presence) */
+.stage-3d{
+  position:relative;height:310px;border-radius:24px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(99,102,241,.14), rgba(14,165,233,.08) 45%, transparent 72%),
+    var(--surface);
+  backdrop-filter:blur(18px);
+  border:1px solid var(--line);
+  box-shadow:var(--elev-panel);
+  overflow:hidden;
+  cursor:grab;
+}
+.stage-3d:active{cursor:grabbing}
+#orbCanvas{width:100%;height:100%;display:block}
+.stage-hud{
+  position:absolute;left:14px;right:14px;bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  pointer-events:none;
+}
+.hud-chip{
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+  padding:4px 10px;border-radius:999px;
+  background:var(--surface);backdrop-filter:blur(12px);
+  border:1px solid var(--line);color:var(--ink);box-shadow:var(--elev-card);
+}
+.hud-chip.state-BLOCK{border-color:var(--block-line);color:var(--block)}
+.hud-chip.state-WARN{border-color:var(--warn-line);color:var(--warn)}
+.hud-chip.state-APPROVE{border-color:var(--safe-line);color:var(--safe)}
+
+/* Floating 5-Agent Orbit Badges inside 3D Stage */
+.stage-top{
+  position:absolute;left:14px;right:14px;top:12px;
+  display:flex;justify-content:space-between;align-items:center;pointer-events:none;
 }
 
-/* Segmented 3D Selector Strip */
+/* Segmented Mode + KPI Strip */
+.telemetry-wrap{max-width:1380px;margin:8px auto 0;padding:0 24px}
 .telemetry-bar{
-  background:var(--surface);border-bottom:1px solid var(--line);
-  padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  font-size:12px;color:var(--muted);
+  background:var(--surface);backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:14px;
+  padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  box-shadow:var(--elev-card);
 }
 .mode-seg{
   display:inline-flex;background:var(--surface-3);border:1px solid var(--line);
-  border-radius:9px;padding:3px;gap:3px;box-shadow:inset 0 2px 4px rgba(15,23,42,.06);
+  border-radius:9px;padding:3px;gap:3px;
 }
 .mode-pill{
   font:inherit;font-size:12px;font-weight:600;border:0;background:transparent;
@@ -220,85 +241,61 @@ select:focus{outline:2px solid var(--accent);outline-offset:1px}
 }
 .mode-pill:hover{color:var(--ink)}
 .mode-pill[aria-pressed="true"]{
-  background:var(--surface);color:var(--accent);
-  box-shadow:0 2px 6px rgba(15,23,42,.1), inset 0 1px 0 rgba(255,255,255,.8);
+  background:var(--surface-solid);color:var(--accent);
+  box-shadow:0 2px 6px rgba(15,23,42,.08);
 }
 
 .kpis{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;font-size:11px}
-.kpi{
-  padding:4px 9px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);
-  box-shadow:var(--elev-card);
-}
+.kpi{padding:4px 9px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line)}
 .kpi.k-app strong{color:var(--safe)}
 .kpi.k-wrn strong{color:var(--warn)}
 .kpi.k-blk strong{color:var(--block)}
 
-/* 3D Elevated Split Workspace */
+/* Main Interactive War Room */
 main{
-  flex:1;display:grid;grid-template-columns:minmax(0,1.16fr) minmax(395px,515px);
-  gap:18px;padding:16px 20px 20px;min-height:0;
+  max-width:1380px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,1.16fr) minmax(390px,520px);
+  gap:18px;padding:14px 24px 28px;
 }
-@media(max-width:980px){main{grid-template-columns:1fr;overflow:auto}}
+@media(max-width:980px){main{grid-template-columns:1fr}}
 
 .panel{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:16px;
-  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  background:var(--surface);backdrop-filter:blur(16px);
+  border:1px solid var(--line);border-radius:18px;
+  display:flex;flex-direction:column;height:660px;overflow:hidden;
   box-shadow:var(--elev-panel);
-  transform:translateZ(0);
 }
 .panel-head{
-  padding:12px 18px;background:linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
-  border-bottom:1px solid var(--line);
+  padding:12px 18px;background:var(--surface-2);border-bottom:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
 .panel-title{font-family:"Plus Jakarta Sans",sans-serif;font-size:15.5px;font-weight:700;color:var(--ink)}
 .panel-meta{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted)}
 
-#log{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;background:var(--surface-2)}
-[data-theme="dark"] #log{background:#0d1424}
+#log{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
 
-/* 3D Isometric Hero Card */
 .welcome{
-  margin:auto 0;padding:24px;border:1px solid var(--line);border-radius:14px;
-  background:linear-gradient(145deg, var(--surface) 0%, var(--surface-2) 100%);
-  box-shadow:var(--elev-panel);
+  margin:auto 0;padding:20px;border:1px solid var(--line);border-radius:14px;
+  background:var(--surface-solid);box-shadow:var(--elev-card);
 }
-.welcome .eyebrow{
-  font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;
-  letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;
-}
-.welcome h2{
-  font-family:"Plus Jakarta Sans",sans-serif;font-size:22px;font-weight:800;
-  margin:0 0 8px;letter-spacing:-.02em;color:var(--ink);
-}
-.welcome p{margin:0 0 16px;color:var(--muted);font-size:13.5px;line-height:1.58}
-.verdict-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.welcome h3{font-family:"Plus Jakarta Sans",sans-serif;font-size:18px;margin:0 0 6px}
+.welcome p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.55}
+.verdict-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(max-width:650px){.verdict-legend{grid-template-columns:1fr}}
-.vl-item{
-  padding:11px 12px;border-radius:10px;border:1px solid var(--line);
-  background:var(--surface);font-size:12px;line-height:1.45;color:var(--ink-2);
-  box-shadow:var(--elev-card);
-  transition:transform .16s var(--ease);
-}
-.vl-item:hover{transform:translateY(-2px)}
-.vl-item strong{display:block;font-family:"JetBrains Mono",monospace;font-size:11px;margin-bottom:3px}
+.vl-item{padding:9px 10px;border-radius:9px;border:1px solid var(--line);font-size:11.5px;line-height:1.4}
+.vl-item strong{display:block;font-family:"JetBrains Mono",monospace;font-size:10.5px;margin-bottom:2px}
 .vl-item.vl-app{border-color:var(--safe-line);background:var(--safe-bg)} .vl-item.vl-app strong{color:var(--safe)}
 .vl-item.vl-wrn{border-color:var(--warn-line);background:var(--warn-bg)} .vl-item.vl-wrn strong{color:var(--warn)}
 .vl-item.vl-blk{border-color:var(--block-line);background:var(--block-bg)} .vl-item.vl-blk strong{color:var(--block)}
 
 .msg{
-  max-width:92%;padding:12px 15px;border-radius:12px;line-height:1.58;font-size:13.5px;
+  max-width:92%;padding:12px 15px;border-radius:12px;line-height:1.56;font-size:13.5px;
   white-space:pre-wrap;animation:rise .2s var(--ease);box-shadow:var(--elev-card);
 }
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.msg.user{
-  align-self:flex-end;background:linear-gradient(145deg,#1e293b 0%,#0f172a 100%);
-  color:#fff;border-bottom-right-radius:4px;
-}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#1e293b,#0f172a);color:#fff;border-bottom-right-radius:4px}
 .msg.agent{
-  align-self:flex-start;background:var(--surface);border:1px solid var(--line);
+  align-self:flex-start;background:var(--surface-solid);border:1px solid var(--line);
   border-left:4px solid var(--accent);color:var(--ink-2);border-bottom-left-radius:4px;
 }
 .msg.agent.b-BLOCK{border-left-color:var(--block)}
@@ -307,34 +304,34 @@ main{
 
 .msg-badge{
   display:inline-block;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;
-  padding:2px 7px;border-radius:5px;margin-bottom:6px;letter-spacing:.04em;
+  padding:2px 7px;border-radius:5px;margin-bottom:6px;
 }
 .badge-BLOCK{background:var(--block-bg);color:var(--block);border:1px solid var(--block-line)}
 .badge-WARN{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
 .badge-APPROVE{background:var(--safe-bg);color:var(--safe);border:1px solid var(--safe-line)}
 .badge-INFO{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-line)}
-.msg.agent ol{margin:8px 0 0;padding-left:20px;color:var(--ink-2)}
+.msg.agent ol{margin:8px 0 0;padding-left:20px}
 .msg.agent li{margin-bottom:4px}
 .msg.sys{
   align-self:center;font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted);
-  background:var(--surface);border:1px solid var(--line);padding:5px 12px;border-radius:999px;
+  background:var(--surface-solid);border:1px solid var(--line);padding:5px 12px;border-radius:999px;
 }
 
 .compare-card{
   align-self:stretch;border:1px solid var(--accent-line);border-radius:12px;
-  padding:13px 15px;background:var(--accent-bg);box-shadow:var(--elev-card);
+  padding:12px 14px;background:var(--accent-bg);box-shadow:var(--elev-card);
 }
-.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 @media(max-width:700px){.compare-grid{grid-template-columns:1fr}}
 .compare-col{
-  border:1px solid var(--line);border-radius:9px;padding:11px;background:var(--surface);
-  font-size:12.5px;line-height:1.48;color:var(--ink-2);box-shadow:var(--elev-card);
+  border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--surface-solid);
+  font-size:12.5px;line-height:1.48;color:var(--ink-2);
 }
 .compare-col.warm-BLOCK{border-color:var(--block-line);background:var(--block-bg)}
 .compare-col.warm-APPROVE{border-color:var(--safe-line);background:var(--safe-bg)}
 .compare-col.warm-WARN{border-color:var(--warn-line);background:var(--warn-bg)}
 
-/* Tactile Scenario Selector Dock */
+/* Scenario Selector Dock */
 .scenario-dock{
   padding:10px 16px;border-top:1px solid var(--line);background:var(--surface-2);
   display:flex;flex-direction:column;gap:8px;
@@ -344,19 +341,17 @@ main{
   font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;
   text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
 }
-.examples{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.examples{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ex-btn{
-  font:inherit;font-size:12px;font-weight:600;padding:6px 11px;border-radius:8px;
-  border:1px solid var(--line-2);background:linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
-  color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;
-  box-shadow:0 2px 0 0 var(--line-2), 0 3px 8px rgba(15,23,42,.05);
-  transition:all .14s var(--ease);
+  font:inherit;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:8px;
+  border:1px solid var(--line-2);background:var(--surface-solid);color:var(--ink);
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+  box-shadow:0 2px 0 var(--line-2);transition:all .14s var(--ease);
 }
 .ex-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
-.ex-btn:active{transform:translateY(1px);box-shadow:0 1px 0 0 var(--line-2)}
 .ex-btn[aria-pressed="true"]{
   border-color:var(--accent);background:var(--accent-bg);color:var(--accent);
-  box-shadow:0 0 0 2px rgba(37,99,235,.18), 0 2px 0 0 var(--accent-line);
+  box-shadow:0 0 0 2px rgba(79,70,229,.16);
 }
 .ex-tag{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:4px}
 .ex-tag.t-app{background:var(--safe-bg);color:var(--safe);border:1px solid var(--safe-line)}
@@ -364,79 +359,62 @@ main{
 .ex-tag.t-blk{background:var(--block-bg);color:var(--block);border:1px solid var(--block-line)}
 
 /* Composer Bar */
-form#form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface);align-items:stretch}
+form#form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-solid);align-items:stretch}
 textarea#input{
   flex:1;resize:none;font:inherit;font-size:13.5px;padding:10px 12px;
-  border:1px solid var(--line-2);border-radius:9px;min-height:54px;color:var(--ink);background:var(--surface);
-  box-shadow:inset 0 2px 4px rgba(15,23,42,.05);
+  border:1px solid var(--line-2);border-radius:9px;min-height:52px;color:var(--ink);background:var(--surface-solid);
 }
-textarea#input:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 2px 4px rgba(15,23,42,.04), 0 0 0 3px rgba(37,99,235,.14)}
+textarea#input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.14)}
 .btn-col{display:flex;gap:6px}
 .mic-btn{
-  font:inherit;font-size:12.5px;font-weight:600;padding:0 13px;border-radius:9px;
-  border:1px solid var(--violet-line);background:linear-gradient(180deg,#f5f3ff 0%,#ede9fe 100%);
-  color:var(--violet);cursor:pointer;display:inline-flex;align-items:center;gap:5px;
-  box-shadow:0 3px 0 0 var(--violet-line);transition:all .14s;
+  font:inherit;font-size:12px;font-weight:600;padding:0 12px;border-radius:9px;
+  border:1px solid var(--violet-line);background:var(--violet-bg);color:var(--violet);
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 0 var(--violet-line);
 }
-[data-theme="dark"] .mic-btn{background:rgba(167,139,250,.18);color:#ddd6fe;box-shadow:0 3px 0 0 #4c1d95}
-.mic-btn:active{transform:translateY(2px);box-shadow:0 1px 0 0 var(--violet-line)}
 .mic-btn.recording{background:var(--block);border-color:var(--block);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.4)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}
 .cmp-btn{
-  font:inherit;font-size:12.5px;font-weight:600;padding:0 12px;border-radius:9px;
-  border:1px solid var(--accent-line);background:linear-gradient(180deg,#eff6ff 0%,#dbeafe 100%);
-  color:#1e40af;cursor:pointer;box-shadow:0 3px 0 0 var(--accent-line);
+  font:inherit;font-size:12px;font-weight:600;padding:0 12px;border-radius:9px;
+  border:1px solid var(--accent-line);background:var(--accent-bg);color:var(--accent);
+  cursor:pointer;box-shadow:0 2px 0 var(--accent-line);
 }
-[data-theme="dark"] .cmp-btn{background:rgba(56,189,248,.16);color:#7dd3fc;box-shadow:0 3px 0 0 #0c4a6e}
-.cmp-btn:active{transform:translateY(2px);box-shadow:0 1px 0 0 var(--accent-line)}
 .cmp-btn:disabled{opacity:.55;cursor:wait}
 button#send{
-  font:inherit;font-weight:700;font-size:13px;padding:0 18px;border-radius:9px;
-  border:1px solid #1d4ed8;background:linear-gradient(180deg,#3b82f6 0%,#2563eb 100%);
-  color:#fff;cursor:pointer;box-shadow:0 3px 0 0 #1e40af, 0 6px 14px rgba(37,99,235,.28);
-  transition:all .14s;
+  font:inherit;font-weight:700;font-size:13px;padding:0 16px;border-radius:9px;
+  border:0;background:linear-gradient(135deg,#4f46e5 0%,#2563eb 100%);
+  color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.28);
 }
-button#send:hover{filter:brightness(1.06)}
-button#send:active{transform:translateY(2px);box-shadow:0 1px 0 0 #1e40af}
-button#send:disabled{opacity:.55;cursor:wait;transform:none}
+button#send:disabled{opacity:.55;cursor:wait}
 
-/* Intelligence Console */
+/* Inspector */
 .tabs{display:flex;gap:5px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);flex-wrap:wrap}
 .tab-btn{
-  font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;
-  border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;transition:all .14s;
+  font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border-radius:8px;
+  border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;
 }
-.tab-btn:hover{color:var(--ink)}
-.tab-btn[aria-selected="true"]{
-  background:var(--surface);border-color:var(--line-2);color:var(--accent);
-  box-shadow:0 2px 6px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.9);
-}
+.tab-btn[aria-selected="true"]{background:var(--surface-solid);border-color:var(--line-2);color:var(--accent);box-shadow:var(--elev-card)}
 
 .inspector-body{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
 .verdict{
-  border-radius:12px;padding:15px 16px;border:1.5px solid;
-  display:flex;justify-content:space-between;align-items:center;gap:12px;
-  box-shadow:var(--elev-card);
+  border-radius:12px;padding:14px 16px;border:1.5px solid;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:var(--elev-card);
 }
-.verdict .word{font-family:"Plus Jakarta Sans",sans-serif;font-size:32px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.verdict .word{font-family:"Plus Jakarta Sans",sans-serif;font-size:30px;font-weight:800;line-height:1.05}
 .verdict .why{font-size:12.5px;margin-top:6px;line-height:1.45}
-.v-BLOCK{background:linear-gradient(145deg,#fff5f5 0%,var(--block-bg) 100%);border-color:var(--block-line);color:var(--block)}
-.v-WARN{background:linear-gradient(145deg,#fffdf5 0%,var(--warn-bg) 100%);border-color:var(--warn-line);color:var(--warn)}
-.v-APPROVE{background:linear-gradient(145deg,#f3fdf9 0%,var(--safe-bg) 100%);border-color:var(--safe-line);color:var(--safe)}
+.v-BLOCK{background:var(--block-bg);border-color:var(--block-line);color:var(--block)}
+.v-WARN{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.v-APPROVE{background:var(--safe-bg);border-color:var(--safe-line);color:var(--safe)}
 .v-INFO{background:var(--accent-bg);border-color:var(--accent-line);color:var(--accent)}
-[data-theme="dark"] .v-BLOCK,[data-theme="dark"] .v-WARN,[data-theme="dark"] .v-APPROVE{background:var(--surface-2)}
 
-.ring-wrap{position:relative;width:64px;height:64px;flex-shrink:0;display:grid;place-items:center}
+.ring-wrap{position:relative;width:62px;height:62px;flex-shrink:0;display:grid;place-items:center}
 .ring-wrap svg{transform:rotate(-90deg)}
 .ring-val{position:absolute;font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:700}
 
 .section-label{font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .card{
   border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.5px;
-  line-height:1.5;background:var(--surface);color:var(--ink-2);box-shadow:var(--elev-card);
-  transition:transform .16s var(--ease);
+  line-height:1.5;background:var(--surface-solid);color:var(--ink-2);box-shadow:var(--elev-card);
 }
-.card:hover{transform:translateY(-1px)}
 .card.cited{border-color:var(--block-line);background:var(--block-bg)}
 .card-head{
   font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;
@@ -451,21 +429,16 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
 .stance.s-WARN,.stance.s-HIGH,.stance.s-MEDIUM{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}
 .stance.s-APPROVE,.stance.s-CLEAR,.stance.s-LOW{background:var(--safe-bg);color:var(--safe);border-color:var(--safe-line)}
 
-.metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.metric{
-  border:1px solid var(--line);border-radius:10px;padding:11px;
-  background:linear-gradient(145deg, var(--surface) 0%, var(--surface-2) 100%);
-  box-shadow:var(--elev-card);
-}
+.metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metric{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface-solid);box-shadow:var(--elev-card)}
 .metric .m-lbl{font-size:11px;color:var(--muted);font-weight:600}
-.metric .m-val{font-family:"JetBrains Mono",monospace;font-size:17px;font-weight:700;margin-top:3px;color:var(--ink)}
+.metric .m-val{font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:700;margin-top:3px;color:var(--ink)}
 .metric .m-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
 
 .svg-graph{
   border:1px solid var(--line);border-radius:12px;
-  background:radial-gradient(circle at 50% 45%, #eff6ff, #f8fafc);
+  background:radial-gradient(circle at 50% 45%, #eef2ff, #f8fafc);
   width:100%;height:auto;display:block;
-  box-shadow:inset 0 2px 10px rgba(37,99,235,.06), var(--elev-card);
 }
 [data-theme="dark"] .svg-graph{background:radial-gradient(circle at 50% 50%, #16223a, #0b1120)}
 
@@ -476,49 +449,39 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
 .approve-box{
   border:1px solid var(--safe-line);background:var(--safe-bg);border-radius:10px;padding:10px 12px;
   display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:#065f46;
-  box-shadow:var(--elev-card);
 }
-.approve-btn{
-  font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:7px;
-  border:0;background:var(--safe);color:#fff;cursor:pointer;white-space:nowrap;
-  box-shadow:0 2px 0 0 #047857;
-}
+.approve-btn{font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:7px;border:0;background:var(--safe);color:#fff;cursor:pointer}
 .approve-btn:disabled{opacity:.6;cursor:default}
 
-.learn-form{
-  display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);
-  border-radius:10px;padding:12px;background:var(--surface-2);box-shadow:var(--elev-card);
-}
+.learn-form{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-solid)}
 .learn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.learn-form select,.learn-form input{font:inherit;font-size:12.5px;padding:7px 9px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface);color:var(--ink)}
+.learn-form select,.learn-form input{font:inherit;font-size:12.5px;padding:7px 9px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface-2);color:var(--ink)}
 .learn-btn{font:inherit;font-size:12.5px;font-weight:700;padding:8px;border-radius:7px;border:0;background:var(--ink);color:#fff;cursor:pointer}
 .err{color:var(--block);background:var(--block-bg);border:1px solid var(--block-line);padding:8px 10px;border-radius:7px;font-size:12px}
 .empty{color:var(--muted);font-size:13px;line-height:1.55}
 
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.48);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
 .modal-backdrop.open{display:flex}
-.modal{width:min(780px,100%);max-height:84vh;background:var(--surface);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--elev-panel)}
+.modal{width:min(780px,100%);max-height:84vh;background:var(--surface-solid);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--elev-panel)}
 .modal-head{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--surface-2);display:flex;justify-content:space-between;align-items:center}
 .modal-head h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:18px;margin:0}
 .modal-list{padding:14px 18px;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.cat-card{border:1px solid var(--line);border-radius:9px;padding:11px 13px;font-size:13px;line-height:1.5;background:var(--surface);color:var(--ink-2);box-shadow:var(--elev-card)}
+.cat-card{border:1px solid var(--line);border-radius:9px;padding:11px 13px;font-size:13px;line-height:1.5;background:var(--surface-2);color:var(--ink-2)}
 .cat-card strong{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent)}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">
+  <a href="#war-room" class="brand">
     <div class="logo-mark" aria-hidden="true">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2L4 6v6c0 5.2 3.4 9.7 8 11 4.6-1.3 8-5.8 8-11V6l-8-4z"/>
         <path d="M7.5 12h2.5l1.5-3 2 6 1.5-3h1.5"/>
       </svg>
     </div>
-    <div class="brand-text">
-      <h1>FaultLine</h1>
-      <span class="ver">2.0</span>
-    </div>
-  </div>
+    <h1>FaultLine</h1>
+    <span class="ver">2.0</span>
+  </a>
   <div class="status-pill">
     <span class="dot" id="dot"></span>
     <span id="status">Connecting…</span>
@@ -528,24 +491,50 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
     <select id="modelSelect" aria-label="Select LLM model"></select>
   </div>
   <span class="spacer"></span>
-  <button type="button" id="themeBtn" class="btn-3d" title="Switch Light / Dark theme">☾ Dark</button>
+  <button type="button" id="themeBtn" class="btn-3d">☾ Dark</button>
   <button type="button" id="voiceReplyBtn" class="btn-3d toggle-btn voice-toggle" data-on="true">Voice: ON</button>
   <button type="button" id="memBtn" class="btn-3d toggle-btn" data-on="true">Memory: ON</button>
   <button type="button" id="seedBtn" class="btn-3d primary">Load History (14)</button>
   <button type="button" id="resetBtn" class="btn-3d">Reset</button>
 </header>
 
-<div class="telemetry-bar">
-  <div class="mode-seg" role="group" aria-label="Review mode selector">
-    <button type="button" class="mode-pill" data-mode="review" aria-pressed="true">Pre-Deploy Gate</button>
-    <button type="button" class="mode-pill" data-mode="triage" aria-pressed="false">Incident Triage</button>
-    <button type="button" class="mode-pill" data-mode="outcome" aria-pressed="false">Log Outcome</button>
+<section class="hero" aria-label="FaultLine 3D Interactive Showcase">
+  <div class="hero-copy">
+    <div class="hero-kicker">Interactive 3D Core · Hindsight Persistent Memory · Groq Whisper</div>
+    <h2>Meet your <span>living 3D reliability</span> intelligence.</h2>
+    <p>Move your cursor over the 3D FaultLine Core—it breathes calmly in standby, accelerates while 5 specialist agents analyze your change, and shifts color live for <strong>APPROVE</strong>, <strong>WARN</strong>, and <strong>BLOCK</strong> verdicts.</p>
+    <div class="hero-actions">
+      <a href="#war-room" class="hero-cta">Launch War Room ↓</a>
+      <button type="button" class="btn-3d" id="heroDemoBtn">Run Live 3D Demo</button>
+      <button type="button" class="btn-3d" id="catalogBtn">View 14 Incidents</button>
+    </div>
   </div>
-  <div class="kpis">
-    <span class="kpi k-app">APPROVE: <strong id="kpiApp">0</strong></span>
-    <span class="kpi k-wrn">WARN: <strong id="kpiWrn">0</strong></span>
-    <span class="kpi k-blk">BLOCK: <strong id="kpiBlk">0</strong></span>
-    <button type="button" id="catalogBtn" class="btn-3d" style="padding:4px 10px">View 14 Incidents</button>
+
+  <div class="stage-3d" id="stage3d" title="Drag or move cursor to interact with the 3D FaultLine Core">
+    <canvas id="orbCanvas"></canvas>
+    <div class="stage-top">
+      <span class="hud-chip">WEBGL 3D · 5 COUNCIL RINGS</span>
+      <span class="hud-chip" id="orbEngine">Three.js Ready</span>
+    </div>
+    <div class="stage-hud">
+      <span class="hud-chip state-INFO" id="orbState">STATE: STANDBY</span>
+      <span class="hud-chip" id="orbConfidence">Move cursor to orbit</span>
+    </div>
+  </div>
+</section>
+
+<div class="telemetry-wrap" id="war-room">
+  <div class="telemetry-bar">
+    <div class="mode-seg" role="group" aria-label="Review mode selector">
+      <button type="button" class="mode-pill" data-mode="review" aria-pressed="true">Pre-Deploy Gate</button>
+      <button type="button" class="mode-pill" data-mode="triage" aria-pressed="false">Incident Triage</button>
+      <button type="button" class="mode-pill" data-mode="outcome" aria-pressed="false">Log Outcome</button>
+    </div>
+    <div class="kpis">
+      <span class="kpi k-app">APPROVE: <strong id="kpiApp">0</strong></span>
+      <span class="kpi k-wrn">WARN: <strong id="kpiWrn">0</strong></span>
+      <span class="kpi k-blk">BLOCK: <strong id="kpiBlk">0</strong></span>
+    </div>
   </div>
 </div>
 
@@ -558,13 +547,12 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
 
     <div id="log">
       <div class="welcome">
-        <div class="eyebrow">Hindsight Persistent Memory · 5-Agent Council · Groq Whisper Voice</div>
-        <h2>Predict &amp; prevent production outages before you ship.</h2>
-        <p>FaultLine 2.0 coordinates 5 independent agents, renders a 3D-elevated Blast Radius map, simulates production impact in a Digital Twin, and grounds every citation in Hindsight memory.</p>
+        <h3>Ask FaultLine before you deploy.</h3>
+        <p>Select any scenario below, speak into the microphone, or click <strong>Compare</strong> to run a counterfactual replay (Without Memory vs. With Hindsight).</p>
         <div class="verdict-legend">
-          <div class="vl-item vl-app"><strong>APPROVE</strong>Verified safe warm-up &amp; canary pattern matching CHG-0955.</div>
-          <div class="vl-item vl-wrn"><strong>WARN</strong>Moderate downstream ripple or missing safeguard without outage match.</div>
-          <div class="vl-item vl-blk"><strong>BLOCK</strong>Matches a historical outage trigger (INC-2041, INC-2057, CHG-0877).</div>
+          <div class="vl-item vl-app"><strong>APPROVE</strong>Safe warm-up &amp; canary pattern matching CHG-0955.</div>
+          <div class="vl-item vl-wrn"><strong>WARN</strong>Moderate downstream ripple without severe outage match.</div>
+          <div class="vl-item vl-blk"><strong>BLOCK</strong>Matches past outage triggers (INC-2041, INC-2057, CHG-0877).</div>
         </div>
       </div>
     </div>
@@ -604,7 +592,7 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
       <button type="button" class="tab-btn" data-tab="learn" role="tab" aria-selected="false">Learning Engine</button>
     </div>
     <div class="inspector-body" id="inspector">
-      <div class="empty">Select any <strong>APPROVE</strong>, <strong>WARN</strong>, or <strong>BLOCK</strong> scenario (or click <strong>Compare</strong>) to inspect the Evidence Gate, 5-Agent Council, 3D Blast Map, and Digital Twin simulation.</div>
+      <div class="empty">Select any <strong>APPROVE</strong>, <strong>WARN</strong>, or <strong>BLOCK</strong> scenario (or click <strong>Compare</strong>) to watch the 3D Core react and inspect the 5-Agent Council, 3D Blast Map, and Digital Twin.</div>
     </div>
   </aside>
 </main>
@@ -619,10 +607,168 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const log = $('log'), inspector = $('inspector');
 
+/* =========================================================
+   REAL-TIME INTERACTIVE 3D FAULTLINE CORE (Three.js + Fallback)
+   ========================================================= */
+const orbController = (() => {
+  const canvas = $('orbCanvas');
+  const stage = $('stage3d');
+  let mode = 'INFO'; // INFO | THINKING | APPROVE | WARN | BLOCK
+  let pointerX = 0, pointerY = 0;
+
+  stage.addEventListener('pointermove', e => {
+    const r = stage.getBoundingClientRect();
+    pointerX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointerY = -(((e.clientY - r.top) / r.height) * 2 - 1);
+  });
+  stage.addEventListener('pointerleave', () => { pointerX = 0; pointerY = 0; });
+
+  const PALETTE = {
+    INFO:     {main: 0x4f46e5, emissive: 0x0ea5e9, ring: 0x6366f1, label: 'STATE: STANDBY'},
+    THINKING: {main: 0x7c3aed, emissive: 0x38bdf8, ring: 0xa855f7, label: 'STATE: COUNCIL ANALYZING'},
+    APPROVE:  {main: 0x10b981, emissive: 0x34d399, ring: 0x059669, label: 'VERDICT: APPROVE'},
+    WARN:     {main: 0xf59e0b, emissive: 0xfbbf24, ring: 0xd97706, label: 'VERDICT: WARN'},
+    BLOCK:    {main: 0xef4444, emissive: 0xf43f5e, ring: 0xdc2626, label: 'VERDICT: BLOCK'},
+  };
+
+  function setState(nextMode, subtitle) {
+    mode = PALETTE[nextMode] ? nextMode : 'INFO';
+    const chip = $('orbState');
+    chip.textContent = PALETTE[mode].label;
+    chip.className = 'hud-chip state-' + (mode === 'THINKING' ? 'INFO' : mode);
+    if (subtitle) $('orbConfidence').textContent = subtitle;
+  }
+
+  if (window.THREE) {
+    const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera.position.z = 5.4;
+
+    const ambient = new THREE.AmbientLight(0xffffff, 1.3);
+    scene.add(ambient);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(4, 5, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x38bdf8, 4, 18);
+    rimLight.position.set(-4, -2, 3);
+    scene.add(rimLight);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // Organic morphing 3D icosahedron core
+    const geo = new THREE.IcosahedronGeometry(1.18, 4);
+    const basePos = geo.attributes.position.array.slice();
+    const coreMat = new THREE.MeshPhysicalMaterial({
+      color: PALETTE.INFO.main,
+      emissive: PALETTE.INFO.emissive,
+      emissiveIntensity: 0.28,
+      roughness: 0.18,
+      metalness: 0.15,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.1,
+    });
+    const coreMesh = new THREE.Mesh(geo, coreMat);
+    group.add(coreMesh);
+
+    // Outer translucent wireframe shell
+    const wireGeo = new THREE.IcosahedronGeometry(1.42, 1);
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x6366f1, wireframe: true, transparent: true, opacity: 0.22,
+    });
+    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+    group.add(wireMesh);
+
+    // 5 Orbiting Council Agent Rings + Nodes
+    const rings = [];
+    for (let i = 0; i < 5; i++) {
+      const rGroup = new THREE.Group();
+      const ringGeo = new THREE.TorusGeometry(1.75 + i * 0.14, 0.014, 12, 90);
+      const ringMat = new THREE.MeshBasicMaterial({color: 0x6366f1, transparent: true, opacity: 0.35});
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      const node = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 16, 16),
+        new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.8})
+      );
+      node.position.x = 1.75 + i * 0.14;
+      rGroup.add(ring);
+      rGroup.add(node);
+      rGroup.rotation.x = 0.55 + i * 0.35;
+      rGroup.rotation.y = i * 0.7;
+      group.add(rGroup);
+      rings.push({group: rGroup, mat: ringMat, speed: 0.008 + i * 0.003});
+    }
+
+    function resize() {
+      const w = stage.clientWidth || 460;
+      const h = stage.clientHeight || 310;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const targetColor = new THREE.Color(PALETTE.INFO.main);
+    const targetEmissive = new THREE.Color(PALETTE.INFO.emissive);
+    const targetRing = new THREE.Color(PALETTE.INFO.ring);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      const pal = PALETTE[mode] || PALETTE.INFO;
+      targetColor.setHex(pal.main);
+      targetEmissive.setHex(pal.emissive);
+      targetRing.setHex(pal.ring);
+
+      coreMat.color.lerp(targetColor, 0.06);
+      coreMat.emissive.lerp(targetEmissive, 0.06);
+      wireMat.color.lerp(targetRing, 0.06);
+
+      const speed = mode === 'THINKING' ? 3.2 : (mode === 'BLOCK' ? 2.1 : 1.0);
+      const amp = mode === 'THINKING' ? 0.12 : (mode === 'BLOCK' ? 0.09 : 0.055);
+
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const bx = basePos[i * 3], by = basePos[i * 3 + 1], bz = basePos[i * 3 + 2];
+        const wave = Math.sin(bx * 2.5 + t * speed) * Math.cos(by * 2.5 + t * speed * 0.9) * amp;
+        const scale = 1 + wave;
+        pos.setXYZ(i, bx * scale, by * scale, bz * scale);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+
+      group.rotation.y += (pointerX * 0.7 - group.rotation.y) * 0.05 + 0.004 * speed;
+      group.rotation.x += (-pointerY * 0.45 - group.rotation.x) * 0.05;
+      wireMesh.rotation.y -= 0.004 * speed;
+
+      rings.forEach(r => {
+        r.group.rotation.z += r.speed * speed;
+        r.mat.color.lerp(targetRing, 0.06);
+      });
+
+      renderer.render(scene, camera);
+    }
+    animate();
+    $('orbEngine').textContent = 'WebGL 3D Active';
+  } else {
+    $('orbEngine').textContent = '3D Canvas Fallback';
+  }
+
+  return {setState};
+})();
+
+/* =========================================================
+   SCENARIOS & MODE SELECTORS
+   ========================================================= */
 const SCENARIOS = [
   {
     id: 'safe-canary',
@@ -678,7 +824,6 @@ let voiceReplyOn = true;
 let activeMode = 'review';
 let darkTheme = localStorage.getItem('faultline_theme') === 'dark';
 let seededCount = 0;
-let citedTotal = 0;
 let counts = {APPROVE: 0, WARN: 0, BLOCK: 0};
 let activeTab = 'decision';
 let lastResponse = null;
@@ -738,6 +883,12 @@ SCENARIOS.forEach(s => {
   $('scenarioChips').appendChild(btn);
 });
 $('scenarioSelect').onchange = e => selectScenario(e.target.value || '', Boolean(e.target.value));
+
+$('heroDemoBtn').onclick = () => {
+  selectScenario('skip-warm', false);
+  $('war-room').scrollIntoView({behavior: 'smooth'});
+  $('compareBtn').click();
+};
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -835,6 +986,7 @@ $('memBtn').onclick = () => {
 $('seedBtn').onclick = async () => {
   $('seedBtn').disabled = true;
   $('seedBtn').textContent = 'Loading…';
+  orbController.setState('THINKING', 'Retaining 14 incidents…');
   try {
     const r = await api('/api/seed', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -843,8 +995,10 @@ $('seedBtn').onclick = async () => {
     if (r.bank) { activeBank = r.bank; sessionStorage.setItem('faultline_bank', activeBank); }
     if (!turns && log.querySelector('.welcome')) log.innerHTML = '';
     add('sys', `Retained ${r.retained} operational memories into Hindsight.`);
+    orbController.setState('APPROVE', `${r.retained} memories retained`);
   } catch (e) {
     add('sys', 'Could not load history: ' + esc(e.message));
+    orbController.setState('INFO', 'Seed failed');
   }
   $('seedBtn').disabled = false;
   $('seedBtn').textContent = 'Load History (14)';
@@ -857,12 +1011,13 @@ $('resetBtn').onclick = async () => {
     const r = await api('/api/reset', {method: 'POST'});
     activeBank = r.bank || '';
     sessionStorage.setItem('faultline_bank', activeBank);
-    log.innerHTML = ''; turns = 0; citedTotal = 0; lastResponse = null;
+    log.innerHTML = ''; turns = 0; lastResponse = null;
     counts = {APPROVE: 0, WARN: 0, BLOCK: 0}; recordVerdict('');
     $('copyBtn').disabled = true; $('speakTopBtn').disabled = true;
     $('msgCount').textContent = '0 checks';
     inspector.innerHTML = '<div class="empty">Memory cleared. Run a check now to compare stateless AI without history.</div>';
     add('sys', 'Switched to a fresh empty Hindsight memory bank.');
+    orbController.setState('INFO', 'Cold empty bank');
     refreshStatus();
   } catch (e) {
     add('sys', 'Reset failed: ' + esc(e.message));
@@ -917,7 +1072,7 @@ async function handleVoiceResult(d) {
   add(`agent b-${esc(v)}`, replyHtml);
   lastResponse = d; $('copyBtn').disabled = false; $('speakTopBtn').disabled = false;
   recordVerdict(v);
-  citedTotal += (d.grounded_citations || []).length;
+  orbController.setState(v, `Confidence ${d.confidence ?? 0}%`);
   renderTab();
   turns++; $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
   if (voiceReplyOn && d.voice_briefing) speakText(d.voice_briefing);
@@ -937,6 +1092,7 @@ $('micBtn').onclick = async () => {
         $('micBtn').classList.remove('recording');
         $('micBtn').textContent = '🎙 Speak';
         const blob = new Blob(audioChunks, {type: mediaRecorder.mimeType || 'audio/webm'});
+        orbController.setState('THINKING', 'Groq Whisper transcribing…');
         const wait = add('sys', 'Transcribing via Groq Whisper & convening 5-Agent Council…');
         try {
           const b64 = await new Promise((resolve, reject) => {
@@ -956,11 +1112,13 @@ $('micBtn').onclick = async () => {
           await handleVoiceResult(d);
         } catch (err) {
           wait.textContent = 'Voice error: ' + err.message;
+          orbController.setState('INFO', 'Voice error');
         }
       };
       isRecording = true;
       $('micBtn').classList.add('recording');
       $('micBtn').textContent = '⏹ Stop';
+      orbController.setState('THINKING', 'Listening to microphone…');
       mediaRecorder.start();
       return;
     } catch {}
@@ -971,13 +1129,14 @@ $('micBtn').onclick = async () => {
   recog.lang = 'en-US';
   $('micBtn').classList.add('recording');
   $('micBtn').textContent = 'Listening…';
+  orbController.setState('THINKING', 'Listening…');
   recog.onresult = e => {
     $('input').value = e.results[0][0].transcript;
     $('micBtn').classList.remove('recording');
     $('micBtn').textContent = '🎙 Speak';
     $('form').requestSubmit();
   };
-  recog.onerror = () => { $('micBtn').classList.remove('recording'); $('micBtn').textContent = '🎙 Speak'; };
+  recog.onerror = () => { $('micBtn').classList.remove('recording'); $('micBtn').textContent = '🎙 Speak'; orbController.setState('INFO'); };
   recog.start();
 };
 
@@ -987,6 +1146,7 @@ $('compareBtn').onclick = async () => {
   if (!turns && log.querySelector('.welcome')) log.innerHTML = '';
 
   $('compareBtn').disabled = true; $('send').disabled = true;
+  orbController.setState('THINKING', 'Counterfactual replay…');
   add('user', `⚖ Counterfactual Replay: "${esc(text)}"`);
   const wait = add('sys', 'Running parallel simulation: Stateless AI vs. Hindsight 5-Agent Council…');
   try {
@@ -1017,12 +1177,13 @@ $('compareBtn').onclick = async () => {
     log.scrollTop = log.scrollHeight;
     lastResponse = warm; $('copyBtn').disabled = false; $('speakTopBtn').disabled = false;
     recordVerdict(warm.verdict);
-    citedTotal += (warm.grounded_citations || []).length;
+    orbController.setState(warm.verdict, `${cold.verdict} → ${warm.verdict}`);
     renderTab();
     turns++; $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
     if (voiceReplyOn && warm.voice_briefing) speakText(`Without memory: ${cold.verdict}. With Hindsight: ${warm.voice_briefing}`);
   } catch (err) {
     wait.textContent = 'Compare error: ' + err.message;
+    orbController.setState('INFO');
   }
   $('compareBtn').disabled = false; $('send').disabled = false;
 };
@@ -1074,14 +1235,14 @@ function renderSvgGraph(dep) {
         <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#eff6ff"/>
       </linearGradient>
       <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
       </marker>
     </defs>`;
 
   edges.forEach(e => {
     const a = pos[e.from], b = pos[e.to];
     if (!a || !b) return;
-    svg += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr)"/>`;
+    svg += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#818cf8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr)"/>`;
   });
 
   all.forEach(s => {
@@ -1089,7 +1250,7 @@ function renderSvgGraph(dep) {
     if (!p) return;
     const isDirect = direct.includes(s);
     const fill = isDirect ? 'url(#gradDirect)' : 'url(#gradIndirect)';
-    const stroke = isDirect ? '#991b1b' : '#3b82f6';
+    const stroke = isDirect ? '#991b1b' : '#4f46e5';
     const txtColor = isDirect ? '#ffffff' : '#0f172a';
     const label = s.length > 16 ? s.slice(0, 15) + '…' : s;
     svg += `<g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})" filter="url(#drop3d)">
@@ -1291,6 +1452,7 @@ $('form').onsubmit = async e => {
   add('user', esc(rawText));
   $('input').value = '';
   $('send').disabled = true; $('compareBtn').disabled = true;
+  orbController.setState('THINKING', '5-Agent Council evaluating…');
   const wait = add('sys', memoryOn ? 'Consulting 5-Agent Council & Hindsight memory…' : 'Running evaluation with memory disabled…');
 
   try {
@@ -1308,12 +1470,13 @@ $('form').onsubmit = async e => {
     add(`agent b-${esc(v)}`, replyHtml);
     lastResponse = d; $('copyBtn').disabled = false; $('speakTopBtn').disabled = false;
     recordVerdict(v);
-    citedTotal += (d.grounded_citations || []).length;
+    orbController.setState(v, `Confidence ${d.confidence ?? 0}%`);
     renderTab();
     turns++; $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
     if (voiceReplyOn && d.voice_briefing) speakText(d.voice_briefing);
   } catch (err) {
     wait.textContent = 'Error: ' + err.message;
+    orbController.setState('INFO', 'Request error');
   }
   $('send').disabled = false; $('compareBtn').disabled = false;
 };
