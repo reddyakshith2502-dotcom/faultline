@@ -3,303 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FaultLine — Adversarial Reliability &amp; Memory Console</title>
+<title>FaultLine — AI Deploy Reviewer With Memory</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#11151d;
-  --ink-2:#1e2533;
-  --ink-3:#2d3648;
+  --ink:#141821;
   --muted:#5e6778;
-  --paper:#f3f0e8;
-  --paper-2:#eae5d9;
+  --paper:#f5f3ee;
   --panel:#ffffff;
-  --panel-alt:#faf8f3;
-  --line:#ded9cc;
-  --line-strong:#c6bfae;
-  --brass:#b08438;
-  --brass-bright:#d4a756;
-  --brass-bg:#fbf5e6;
-  --alarm:#a62619;
+  --panel-alt:#faf9f6;
+  --line:#e2ded4;
+  --line-strong:#cbc5b6;
+  --brass:#a67c37;
+  --alarm:#b4281b;
   --alarm-bg:#fdf1ef;
-  --alarm-line:#e7b7b1;
+  --alarm-line:#eabbb5;
   --safe:#166549;
-  --safe-bg:#ecf7f2;
-  --safe-line:#b0dcc9;
-  --amber:#9d5f0a;
-  --amber-bg:#fdf5e4;
-  --amber-line:#ebd096;
-  --info:#2a486b;
-  --info-bg:#edf2f8;
-  --info-line:#bfd0e3;
-  --shadow-sm:0 1px 2px rgba(17,21,29,.05);
-  --shadow-md:0 4px 16px rgba(17,21,29,.06),0 1px 3px rgba(17,21,29,.04);
-  --ease:cubic-bezier(.22,1,.36,1);
+  --safe-bg:#edf7f2;
+  --safe-line:#b3decb;
+  --amber:#9e600a;
+  --amber-bg:#fdf5e6;
+  --amber-line:#ebd199;
+  --info:#2c4a6e;
+  --info-bg:#eef3f8;
+  --info-line:#c2d2e4;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
   font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(176,132,56,.08), transparent 42%),
-    radial-gradient(circle at 92% 100%, rgba(22,101,73,.06), transparent 40%),
-    linear-gradient(180deg, var(--paper) 0%, #efece2 100%);
+  background:var(--paper);
   color:var(--ink);
   display:flex;
   flex-direction:column;
   -webkit-font-smoothing:antialiased;
 }
 
-/* Header */
+/* Simple Header */
 header{
-  background:linear-gradient(180deg, #141923 0%, #0f131b 100%);
-  color:#f7f5ef;
-  border-bottom:2px solid var(--brass);
-  padding:11px 22px;
+  background:var(--ink);
+  color:#fff;
+  padding:12px 22px;
   display:flex;
   align-items:center;
-  gap:16px;
-  flex-wrap:wrap;
-  box-shadow:0 4px 20px rgba(10,14,22,.18);
-  z-index:10;
-}
-.brand{display:flex;align-items:center;gap:11px}
-.logo-mark{
-  width:32px;height:32px;
-  border-radius:8px;
-  background:linear-gradient(135deg, rgba(212,167,86,.22), rgba(212,167,86,.05));
-  border:1px solid rgba(212,167,86,.45);
-  display:grid;place-items:center;
-  flex-shrink:0;
-}
-.brand-text{display:flex;align-items:baseline;gap:10px}
-.brand h1{
-  font-family:"Newsreader",Georgia,serif;
-  font-size:24px;
-  font-weight:600;
-  letter-spacing:-.015em;
-  margin:0;
-  color:#ffffff;
-}
-.brand .badge{
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
-  letter-spacing:.08em;
-  text-transform:uppercase;
-  color:#e7cb93;
-  background:rgba(212,167,86,.1);
-  border:1px solid rgba(212,167,86,.35);
-  padding:2px 8px;
-  border-radius:4px;
-}
-.status-pill{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11.5px;
-  color:#b6c0d1;
-  background:rgba(255,255,255,.05);
-  border:1px solid rgba(255,255,255,.1);
-  padding:5px 10px;
-  border-radius:999px;
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-.dot{
-  width:7px;height:7px;border-radius:50%;
-  background:#37c493;
-  box-shadow:0 0 0 3px rgba(55,196,147,.2);
-  display:inline-block;
-}
-.dot.offline{background:#e0564b;box-shadow:0 0 0 3px rgba(224,86,75,.2)}
-header .spacer{flex:1}
-
-.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.seg{
-  display:inline-flex;
-  background:var(--ink-2);
-  border:1px solid #353f52;
-  border-radius:8px;
-  padding:3px;
-  gap:2px;
-}
-.seg button{
-  border:0;
-  background:transparent;
-  color:#aeb8ca;
-  font:inherit;
-  font-size:12px;
-  font-weight:500;
-  padding:5px 11px;
-  border-radius:5px;
-  cursor:pointer;
-  transition:all .18s var(--ease);
-}
-.seg button:hover{color:#fff}
-.seg button[data-mem="on"][aria-pressed="true"]{
-  background:linear-gradient(180deg, #1b7c5a 0%, #156247 100%);
-  color:#fff;
-  font-weight:600;
-  box-shadow:0 1px 4px rgba(0,0,0,.3);
-}
-.seg button[data-mem="off"][aria-pressed="true"]{
-  background:linear-gradient(180deg, #ba3224 0%, #9b2418 100%);
-  color:#fff;
-  font-weight:600;
-  box-shadow:0 1px 4px rgba(0,0,0,.3);
-}
-.select-wrap{display:flex;align-items:center;gap:7px}
-.select-wrap label{
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
-  text-transform:uppercase;
-  letter-spacing:.07em;
-  color:#97a2b6;
-  font-weight:600;
-}
-select{
-  font:inherit;
-  font-size:12.5px;
-  font-weight:500;
-  border-radius:7px;
-  border:1px solid #3a4459;
-  background:var(--ink-2);
-  color:#f5f3ed;
-  padding:6px 10px;
-  cursor:pointer;
-  transition:border-color .15s;
-}
-select:hover{border-color:#687693}
-select.light{
-  background:var(--panel);
-  color:var(--ink);
-  border:1px solid var(--line-strong);
-  font-weight:500;
-  padding:6px 10px;
-}
-select.light:hover{border-color:var(--brass)}
-
-button.hdr-btn{
-  font:inherit;
-  font-size:12.5px;
-  font-weight:600;
-  cursor:pointer;
-  border-radius:7px;
-  border:1px solid #414c63;
-  background:rgba(255,255,255,.04);
-  color:#f2f0ea;
-  padding:7px 13px;
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  transition:all .18s var(--ease);
-}
-button.hdr-btn:hover{background:#262e3f;border-color:#6e7b98;transform:translateY(-1px)}
-button.hdr-btn.primary{
-  background:linear-gradient(180deg, #1b7b59 0%, #156247 100%);
-  border-color:#26966f;
-  color:#fff;
-  box-shadow:0 2px 8px rgba(22,101,73,.35);
-}
-button.hdr-btn.primary:hover{background:linear-gradient(180deg, #1f8a64 0%, #186f50 100%);border-color:#35af84}
-button.hdr-btn:disabled{opacity:.55;cursor:wait;transform:none}
-button:focus-visible,select:focus-visible,textarea:focus-visible{
-  outline:2px solid var(--brass-bright);
-  outline-offset:2px;
-}
-
-/* Learning Curve Telemetry Strip */
-.curve-bar{
-  background:rgba(255,255,255,.72);
-  backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line);
-  padding:8px 22px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
   gap:14px;
   flex-wrap:wrap;
+  border-bottom:2px solid var(--brass);
 }
-.stages{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.stage{
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{
+  font-family:"Newsreader",Georgia,serif;
+  font-size:23px;
+  font-weight:700;
+  margin:0;
+}
+.brand span{
+  font-size:13px;
+  color:#aeb8ca;
+}
+header .spacer{flex:1}
+.status-pill{
+  font-family:"JetBrains Mono",monospace;
+  font-size:12px;
+  color:#d6dce8;
+  background:rgba(255,255,255,.08);
+  padding:5px 11px;
+  border-radius:999px;
   display:inline-flex;
   align-items:center;
   gap:7px;
-  padding:4px 10px;
-  border-radius:999px;
-  border:1px solid var(--line);
-  background:var(--panel-alt);
-  font-size:12px;
-  color:var(--muted);
-  transition:all .2s var(--ease);
 }
-.stage .num{
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
+.dot{width:8px;height:8px;border-radius:50%;background:#35c490}
+.dot.offline{background:#e0564b}
+
+.toggle-btn{
+  font:inherit;
+  font-size:12.5px;
   font-weight:600;
-  opacity:.75;
+  border-radius:7px;
+  border:1px solid #3f4a60;
+  background:#222938;
+  color:#fff;
+  padding:7px 12px;
+  cursor:pointer;
 }
-.stage.active{
-  background:var(--brass-bg);
+.toggle-btn[data-on="true"]{border-color:#2b9871;background:#165b43}
+.toggle-btn[data-on="false"]{border-color:#b4453a;background:#78241c}
+
+.hdr-btn{
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  border-radius:7px;
+  border:1px solid #47536b;
+  background:transparent;
+  color:#fff;
+  padding:7px 13px;
+  cursor:pointer;
+}
+.hdr-btn:hover{background:#232a39}
+.hdr-btn.primary{background:var(--safe);border-color:var(--safe)}
+.hdr-btn.primary:hover{background:#12523b}
+.hdr-btn:disabled{opacity:.55;cursor:wait}
+
+/* Simple 3-Step Guide Strip */
+.guide-strip{
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  padding:9px 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  font-size:13px;
+  color:var(--muted);
+}
+.steps-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-pill{
+  padding:3px 10px;
+  border-radius:999px;
+  background:var(--panel-alt);
+  border:1px solid var(--line);
+  color:var(--muted);
+}
+.step-pill.active{
+  background:#fbf5e6;
   border-color:var(--brass);
   color:var(--ink);
   font-weight:600;
-  box-shadow:0 1px 3px rgba(176,132,56,.15);
 }
-.stage.done{
+.step-pill.done{
   background:var(--safe-bg);
   border-color:var(--safe-line);
   color:var(--safe);
   font-weight:600;
 }
-.stage-sep{color:var(--line-strong);font-size:12px}
-.telemetry{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  font-family:"JetBrains Mono",monospace;
-  font-size:11.5px;
-  color:var(--muted);
+.link-btn{
+  font:inherit;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--ink);
+  background:var(--panel-alt);
+  border:1px solid var(--line-strong);
+  border-radius:6px;
+  padding:4px 10px;
+  cursor:pointer;
 }
-.telemetry strong{color:var(--ink)}
+.link-btn:hover{border-color:var(--brass);background:#fbf5e6}
 
-/* Main Workspace */
+/* Main Layout */
 main{
   flex:1;
   display:grid;
-  grid-template-columns:minmax(0,1.28fr) minmax(370px,470px);
+  grid-template-columns:minmax(0,1.2fr) minmax(340px,440px);
   gap:16px;
-  padding:14px 20px 18px;
+  padding:16px 20px;
   min-height:0;
 }
-@media(max-width:980px){main{grid-template-columns:1fr;overflow:auto}}
+@media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}}
 
 .panel{
   background:var(--panel);
   border:1px solid var(--line);
-  border-radius:12px;
-  box-shadow:var(--shadow-md);
+  border-radius:11px;
   display:flex;
   flex-direction:column;
   min-height:0;
   overflow:hidden;
+  box-shadow:0 2px 10px rgba(20,24,33,.04);
 }
 .panel-head{
-  padding:12px 18px;
-  background:linear-gradient(180deg, #fcfbf8 0%, #f7f4ec 100%);
+  padding:12px 16px;
+  background:var(--panel-alt);
   border-bottom:1px solid var(--line);
   display:flex;
-  justify-content:space-between;
   align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:10px;
 }
 .panel-title{
   font-family:"Newsreader",Georgia,serif;
-  font-size:19px;
-  font-weight:600;
-  letter-spacing:-.01em;
+  font-size:18px;
+  font-weight:700;
 }
 .panel-meta{
   font-family:"JetBrains Mono",monospace;
@@ -307,676 +195,287 @@ main{
   color:var(--muted);
 }
 
-.mode-bar{
-  padding:9px 18px;
-  border-bottom:1px solid var(--line);
-  background:#fdfcf9;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
-}
-.mode-pills{display:flex;gap:6px;flex-wrap:wrap}
-.pill-btn{
-  font:inherit;
-  font-size:12px;
-  font-weight:500;
-  padding:5px 12px;
-  border-radius:999px;
-  border:1px solid var(--line-strong);
-  background:var(--panel);
-  color:var(--muted);
-  cursor:pointer;
-  transition:all .16s var(--ease);
-}
-.pill-btn:hover{border-color:var(--ink);color:var(--ink)}
-.pill-btn[aria-pressed="true"]{
-  background:var(--ink);
-  border-color:var(--ink);
-  color:#fff;
-  font-weight:600;
-  box-shadow:0 2px 6px rgba(17,21,29,.16);
-}
-
-/* Conversation Stream */
+/* Chat Area */
 #log{
   flex:1;
   overflow:auto;
-  padding:18px 20px;
+  padding:18px;
   display:flex;
   flex-direction:column;
-  gap:14px;
-  background:
-    linear-gradient(180deg, rgba(250,248,243,.6) 0%, #ffffff 32%, #fcfbf7 100%);
+  gap:12px;
 }
-.empty-card{
+.welcome{
   margin:auto 0;
-  padding:26px 26px 24px;
+  padding:22px;
   border:1px solid var(--line);
-  border-top:3px solid var(--brass);
-  border-radius:12px;
-  background:linear-gradient(180deg, #ffffff 0%, var(--panel-alt) 100%);
-  box-shadow:var(--shadow-sm);
+  border-left:4px solid var(--brass);
+  border-radius:10px;
+  background:var(--panel-alt);
 }
-.empty-card .eyebrow{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11px;
-  letter-spacing:.09em;
-  text-transform:uppercase;
-  color:var(--brass);
-  font-weight:600;
-  margin-bottom:6px;
-}
-.empty-card h2{
+.welcome h2{
   font-family:"Newsreader",Georgia,serif;
-  font-size:24px;
-  font-weight:600;
+  font-size:21px;
   margin:0 0 8px;
-  letter-spacing:-.01em;
 }
-.empty-card p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.6}
-.quick-steps{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
-}
-@media(max-width:700px){.quick-steps{grid-template-columns:1fr}}
-.q-step{
-  padding:10px 12px;
-  border:1px solid var(--line);
-  border-radius:8px;
-  background:#fff;
-  font-size:12.5px;
-  line-height:1.45;
-  color:var(--ink-2);
-}
-.q-step strong{
-  display:block;
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
-  text-transform:uppercase;
-  color:var(--brass);
-  margin-bottom:3px;
-}
+.welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
 
 .msg{
-  max-width:90%;
-  padding:13px 16px;
-  border-radius:11px;
-  line-height:1.58;
+  max-width:88%;
+  padding:12px 15px;
+  border-radius:10px;
+  line-height:1.55;
   font-size:14.5px;
   white-space:pre-wrap;
-  animation:rise .22s var(--ease);
 }
-@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .msg.user{
   align-self:flex-end;
-  background:linear-gradient(180deg, #1b2230 0%, #131822 100%);
-  color:#f9f8f4;
+  background:var(--ink);
+  color:#fff;
   border-bottom-right-radius:3px;
-  box-shadow:0 3px 10px rgba(17,21,29,.12);
-}
-.msg.user .user-tag{
-  display:block;
-  font-family:"JetBrains Mono",monospace;
-  font-size:10px;
-  letter-spacing:.07em;
-  text-transform:uppercase;
-  color:#b6c1d4;
-  margin-bottom:4px;
 }
 .msg.agent{
   align-self:flex-start;
-  background:var(--panel);
+  background:#fff;
   border:1px solid var(--line);
   border-left:4px solid var(--brass);
   border-bottom-left-radius:3px;
-  box-shadow:var(--shadow-sm);
 }
-.msg.agent.vborder-BLOCK{border-left-color:var(--alarm)}
-.msg.agent.vborder-WARN{border-left-color:var(--amber)}
-.msg.agent.vborder-APPROVE{border-left-color:var(--safe)}
-.msg.agent.vborder-INFO{border-left-color:var(--info)}
-
-.msg.agent .msg-head{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  margin-bottom:8px;
+.msg.agent.b-BLOCK{border-left-color:var(--alarm)}
+.msg.agent.b-WARN{border-left-color:var(--amber)}
+.msg.agent.b-APPROVE{border-left-color:var(--safe)}
+.msg-badge{
+  display:inline-block;
   font-family:"JetBrains Mono",monospace;
   font-size:11px;
-  text-transform:uppercase;
-  letter-spacing:.04em;
-  color:var(--muted);
-}
-.msg-badge{
+  font-weight:700;
   padding:2px 7px;
   border-radius:4px;
-  font-weight:700;
+  margin-bottom:6px;
 }
-.msg-badge.b-BLOCK{background:var(--alarm-bg);color:var(--alarm);border:1px solid var(--alarm-line)}
-.msg-badge.b-WARN{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line)}
-.msg-badge.b-APPROVE{background:var(--safe-bg);color:var(--safe);border:1px solid var(--safe-line)}
-.msg-badge.b-INFO{background:var(--info-bg);color:var(--info);border:1px solid var(--info-line)}
-.msg.agent ol{margin:10px 0 0;padding-left:20px}
-.msg.agent li{margin-bottom:5px}
+.badge-BLOCK{background:var(--alarm-bg);color:var(--alarm);border:1px solid var(--alarm-line)}
+.badge-WARN{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line)}
+.badge-APPROVE{background:var(--safe-bg);color:var(--safe);border:1px solid var(--safe-line)}
+.badge-INFO{background:var(--info-bg);color:var(--info);border:1px solid var(--info-line)}
+.msg.agent ol{margin:8px 0 0;padding-left:20px}
+.msg.agent li{margin-bottom:4px}
 .msg.sys{
   align-self:center;
-  font-family:"JetBrains Mono",monospace;
-  font-size:11.5px;
+  font-size:12.5px;
   color:var(--muted);
   background:var(--panel-alt);
   border:1px solid var(--line);
-  padding:5px 13px;
+  padding:5px 12px;
   border-radius:999px;
 }
 
-/* Scenario Selector Bar */
-.scenario-bar{
-  padding:11px 18px 10px;
+/* Quick Examples + Input */
+.examples{
+  padding:10px 16px 8px;
   border-top:1px solid var(--line);
-  background:linear-gradient(180deg, #faf8f2 0%, #f5f1e7 100%);
-  display:flex;
-  flex-direction:column;
-  gap:9px;
-}
-.scenario-top{
+  background:var(--panel-alt);
   display:flex;
   align-items:center;
-  justify-content:space-between;
-  gap:10px;
+  gap:7px;
   flex-wrap:wrap;
 }
-.scenario-top label{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11px;
-  font-weight:600;
-  text-transform:uppercase;
-  letter-spacing:.06em;
-  color:var(--muted);
-}
-.scenario-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.scenario-chips{display:flex;gap:7px;flex-wrap:wrap}
-.chip{
+.examples span{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
+.ex-btn{
   font:inherit;
-  font-size:12px;
+  font-size:12.5px;
   padding:5px 10px;
-  border-radius:7px;
+  border-radius:6px;
   border:1px solid var(--line-strong);
-  background:var(--panel);
-  color:var(--ink-2);
-  cursor:pointer;
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  transition:all .16s var(--ease);
-}
-.chip .cid{
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
-  font-weight:600;
-  color:var(--muted);
-  background:var(--paper);
-  padding:1px 5px;
-  border-radius:4px;
-}
-.chip:hover{border-color:var(--brass);background:var(--brass-bg);transform:translateY(-1px)}
-.chip[aria-pressed="true"]{
-  background:var(--brass-bg);
-  border-color:var(--brass);
+  background:#fff;
   color:var(--ink);
-  font-weight:600;
-  box-shadow:inset 0 0 0 1px var(--brass), 0 2px 6px rgba(176,132,56,.16);
+  cursor:pointer;
 }
-.chip[aria-pressed="true"] .cid{
-  background:var(--brass);
-  color:#fff;
-}
+.ex-btn:hover{border-color:var(--brass);background:#fbf5e6}
 
 form#form{
   display:flex;
   gap:10px;
-  padding:12px 18px 14px;
+  padding:12px 16px;
   border-top:1px solid var(--line);
-  background:var(--panel);
-  align-items:stretch;
 }
 textarea#input{
   flex:1;
   resize:none;
   font:inherit;
   font-size:14px;
-  line-height:1.45;
-  padding:10px 13px;
+  padding:10px 12px;
   border:1px solid var(--line-strong);
   border-radius:8px;
-  min-height:60px;
-  background:#fff;
-  color:var(--ink);
-  transition:border-color .15s;
+  min-height:56px;
 }
-textarea#input:focus{border-color:var(--brass)}
 button#send{
   font:inherit;
   font-weight:600;
-  font-size:13.5px;
-  padding:0 22px;
+  font-size:14px;
+  padding:0 20px;
   border-radius:8px;
-  border:1px solid var(--ink);
-  background:linear-gradient(180deg, #1b2230 0%, #11151d 100%);
+  border:0;
+  background:var(--ink);
   color:#fff;
   cursor:pointer;
-  box-shadow:0 2px 8px rgba(17,21,29,.18);
-  transition:all .16s var(--ease);
 }
-button#send:hover{background:linear-gradient(180deg, #252e40 0%, #171d28 100%);transform:translateY(-1px)}
-button#send:disabled{opacity:.55;cursor:wait;transform:none}
+button#send:hover{background:#242b3a}
+button#send:disabled{opacity:.55;cursor:wait}
 
 /* Inspector Pane */
-.inspector-tabs{
-  display:flex;
-  gap:6px;
-  padding:9px 18px;
-  border-bottom:1px solid var(--line);
-  background:#fdfcf9;
-}
-.tab-btn{
-  font:inherit;
-  font-size:12px;
-  font-weight:600;
-  padding:5px 11px;
-  border-radius:6px;
-  border:1px solid transparent;
-  background:transparent;
-  color:var(--muted);
-  cursor:pointer;
-  transition:all .15s;
-}
-.tab-btn:hover{color:var(--ink)}
-.tab-btn[aria-selected="true"]{
-  background:var(--panel);
-  border-color:var(--line-strong);
-  color:var(--ink);
-  box-shadow:var(--shadow-sm);
-}
-
 .inspector-body{
   flex:1;
   overflow:auto;
-  padding:16px 18px;
+  padding:16px;
   display:flex;
   flex-direction:column;
   gap:14px;
 }
 .verdict{
   border-radius:10px;
-  padding:15px 16px;
+  padding:14px 16px;
   border:1.5px solid;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:14px;
-}
-.verdict-main{min-width:0}
-.verdict .kicker{
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
-  letter-spacing:.08em;
-  text-transform:uppercase;
-  opacity:.85;
-  margin-bottom:4px;
 }
 .verdict .word{
   font-family:"Newsreader",Georgia,serif;
-  font-size:36px;
+  font-size:32px;
   font-weight:700;
-  line-height:1;
+  line-height:1.05;
 }
-.verdict .why{font-size:12.5px;margin-top:8px;line-height:1.45}
-.v-BLOCK{background:radial-gradient(circle at 100% 0%, rgba(166,38,25,.08), transparent 60%), var(--alarm-bg);border-color:var(--alarm);color:var(--alarm)}
-.v-WARN{background:radial-gradient(circle at 100% 0%, rgba(157,95,10,.08), transparent 60%), var(--amber-bg);border-color:var(--amber);color:var(--amber)}
-.v-APPROVE{background:radial-gradient(circle at 100% 0%, rgba(22,101,73,.08), transparent 60%), var(--safe-bg);border-color:var(--safe);color:var(--safe)}
+.verdict .why{font-size:13px;margin-top:6px;line-height:1.45}
+.v-BLOCK{background:var(--alarm-bg);border-color:var(--alarm);color:var(--alarm)}
+.v-WARN{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.v-APPROVE{background:var(--safe-bg);border-color:var(--safe);color:var(--safe)}
 .v-INFO{background:var(--info-bg);border-color:var(--info);color:var(--info)}
 
-.ring-wrap{
-  position:relative;
-  width:64px;height:64px;
-  flex-shrink:0;
-  display:grid;place-items:center;
-}
-.ring-wrap svg{transform:rotate(-90deg)}
-.ring-val{
-  position:absolute;
-  font-family:"JetBrains Mono",monospace;
-  font-size:13px;
-  font-weight:700;
-}
-
-.meter-box{
-  padding:11px 13px;
-  border:1px solid var(--line);
-  border-radius:8px;
-  background:var(--panel-alt);
-}
-.meter-row{
-  display:flex;
-  justify-content:space-between;
-  font-size:12.5px;
-  font-weight:600;
-  margin-bottom:6px;
-}
+.meter-row{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:5px}
 .meter{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
-.meter>div{height:100%;background:linear-gradient(90deg, var(--ink) 0%, var(--brass) 100%);transition:width .45s var(--ease)}
+.meter>div{height:100%;background:var(--ink);transition:width .35s ease}
 
-.label{
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
+.section-label{
+  font-size:12px;
+  font-weight:700;
   text-transform:uppercase;
-  letter-spacing:.06em;
+  letter-spacing:.04em;
   color:var(--muted);
-  margin-bottom:6px;
 }
 .mem{
   border:1px solid var(--line);
-  border-radius:9px;
-  padding:11px 13px;
+  border-radius:8px;
+  padding:10px 12px;
   font-size:13px;
-  line-height:1.5;
-  background:var(--panel);
-  box-shadow:var(--shadow-sm);
+  line-height:1.48;
+  background:#fff;
 }
-.mem.cited{
-  border-color:var(--alarm);
-  background:var(--alarm-bg);
-}
+.mem.cited{border-color:var(--alarm);background:var(--alarm-bg)}
 .mem .ids{
   font-family:"JetBrains Mono",monospace;
-  font-weight:600;
-  font-size:11px;
-  margin-bottom:5px;
-  color:var(--ink);
+  font-size:11.5px;
+  font-weight:700;
+  margin-bottom:4px;
   display:flex;
-  align-items:center;
   justify-content:space-between;
-  gap:8px;
 }
 .mem.cited .ids{color:var(--alarm)}
-.cited-pill{
-  font-size:10px;
-  padding:1px 6px;
-  border-radius:4px;
-  background:var(--alarm);
-  color:#fff;
-  letter-spacing:.05em;
-}
-.mem .q{
-  color:var(--muted);
-  font-family:"JetBrains Mono",monospace;
-  font-size:12px;
-  background:var(--panel-alt);
-}
 .err{
   color:var(--alarm);
   background:var(--alarm-bg);
   border:1px solid var(--alarm-line);
-  padding:9px 11px;
+  padding:8px 10px;
   border-radius:7px;
   font-size:12.5px;
 }
-.tag{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11px;
-  font-weight:600;
-  background:#fff;
-  border:1px solid currentColor;
-  border-radius:4px;
-  padding:1px 6px;
-  display:inline-block;
-  margin:1px 2px;
-}
 .empty{color:var(--muted);font-size:13.5px;line-height:1.55}
 
-/* Copy Button & Catalog Modal */
-.copy-btn{
-  font:inherit;
-  font-size:11.5px;
-  font-weight:600;
-  padding:4px 10px;
-  border-radius:6px;
-  border:1px solid var(--line-strong);
-  background:var(--panel);
-  color:var(--ink-2);
-  cursor:pointer;
-  transition:all .15s;
-}
-.copy-btn:hover{border-color:var(--brass);background:var(--brass-bg)}
-.copy-btn:disabled{opacity:.45;cursor:default}
-
+/* Simple Catalog Modal */
 .modal-backdrop{
-  position:fixed;
-  inset:0;
-  background:rgba(15,19,27,.55);
-  backdrop-filter:blur(4px);
-  display:none;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-  z-index:50;
+  position:fixed;inset:0;background:rgba(15,19,27,.5);
+  display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
 }
 .modal-backdrop.open{display:flex}
 .modal{
-  width:min(820px,100%);
-  max-height:86vh;
-  background:var(--panel);
-  border:1px solid var(--line-strong);
-  border-top:3px solid var(--brass);
-  border-radius:12px;
-  box-shadow:0 24px 60px rgba(10,14,22,.32);
-  display:flex;
-  flex-direction:column;
-  overflow:hidden;
+  width:min(760px,100%);max-height:82vh;background:#fff;border-radius:11px;
+  border-top:3px solid var(--brass);display:flex;flex-direction:column;overflow:hidden;
 }
 .modal-head{
-  padding:14px 18px;
-  border-bottom:1px solid var(--line);
-  background:var(--panel-alt);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
+  padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel-alt);
+  display:flex;justify-content:space-between;align-items:center;
 }
-.modal-head h2{
-  font-family:"Newsreader",Georgia,serif;
-  font-size:20px;
-  margin:0;
-}
-.modal-filters{
-  padding:10px 18px;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  gap:6px;
-  flex-wrap:wrap;
-  background:#fdfcf9;
-}
-.modal-list{
-  padding:14px 18px;
-  overflow:auto;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-.cat-card{
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:12px 14px;
-  background:var(--panel);
-}
-.cat-top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  margin-bottom:5px;
-  flex-wrap:wrap;
-}
-.cat-id{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11.5px;
-  font-weight:700;
-  color:var(--ink);
-}
-.cat-kind{
-  font-family:"JetBrains Mono",monospace;
-  font-size:10.5px;
-  text-transform:uppercase;
-  padding:2px 7px;
-  border-radius:4px;
-  background:var(--brass-bg);
-  color:var(--brass);
-  border:1px solid rgba(176,132,56,.3);
-}
-.cat-title{font-weight:600;font-size:14px;margin-bottom:4px}
-.cat-services{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11px;
-  color:var(--muted);
-  margin-bottom:6px;
-}
-.cat-body{font-size:13px;line-height:1.5;color:var(--ink-2)}
+.modal-head h2{font-family:"Newsreader",Georgia,serif;font-size:20px;margin:0}
+.modal-list{padding:14px 18px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.cat-card{border:1px solid var(--line);border-radius:8px;padding:11px 13px;font-size:13px;line-height:1.48}
+.cat-card strong{font-family:"JetBrains Mono",monospace;font-size:12px}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <div class="logo-mark" aria-hidden="true">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e7cb93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2L4 6v6c0 5.2 3.4 9.7 8 11 4.6-1.3 8-5.8 8-11V6l-8-4z"/>
-        <path d="M7.5 12h2.5l1.5-3 2 6 1.5-3h1.5"/>
-      </svg>
-    </div>
-    <div class="brand-text">
-      <h1>FaultLine</h1>
-      <span class="badge">Hindsight Memory</span>
-    </div>
+    <h1>FaultLine</h1>
+    <span>AI Deploy Reviewer With Hindsight Memory</span>
   </div>
   <div class="status-pill">
     <span class="dot" id="dot"></span>
-    <span id="status">connecting…</span>
+    <span id="status">Connecting…</span>
   </div>
   <span class="spacer"></span>
-  <div class="controls">
-    <div class="seg" role="group" aria-label="Hindsight memory toggle">
-      <button type="button" id="memOnBtn" data-mem="on" aria-pressed="true">Memory On</button>
-      <button type="button" id="memOffBtn" data-mem="off" aria-pressed="false">Memory Off</button>
-    </div>
-    <div class="select-wrap">
-      <label for="modelSelect">Model</label>
-      <select id="modelSelect" aria-label="Select LLM model"></select>
-    </div>
-    <button type="button" id="catalogBtn" class="hdr-btn">History catalog</button>
-    <button type="button" id="seedBtn" class="hdr-btn primary">Load incident history</button>
-    <button type="button" id="resetBtn" class="hdr-btn">New empty memory</button>
-  </div>
+  <button type="button" id="memBtn" class="toggle-btn" data-on="true">Memory: ON</button>
+  <button type="button" id="seedBtn" class="hdr-btn primary">Load History (14)</button>
+  <button type="button" id="resetBtn" class="hdr-btn">Reset Memory</button>
 </header>
 
-<div class="curve-bar" aria-label="Memory progression">
-  <div class="stages">
-    <span class="stage active" id="stage1"><span class="num">01</span> Cold Baseline</span>
-    <span class="stage-sep">→</span>
-    <span class="stage" id="stage2"><span class="num">02</span> History Retained</span>
-    <span class="stage-sep">→</span>
-    <span class="stage" id="stage3"><span class="num">03</span> Adversarial Guardrail</span>
+<div class="guide-strip">
+  <div class="steps-inline">
+    <span class="step-pill active" id="step1">1. Test with empty memory</span>
+    <span>→</span>
+    <span class="step-pill" id="step2">2. Click "Load History (14)"</span>
+    <span>→</span>
+    <span class="step-pill" id="step3">3. Re-test &amp; see FaultLine block it</span>
   </div>
-  <div class="telemetry">
-    <span>Bank: <strong id="telBank">—</strong></span>
-    <span>Records: <strong id="telRecords">0</strong></span>
-    <span>Recalls: <strong id="telRecalls">0</strong></span>
-    <span>Grounded: <strong id="telCitations">0</strong></span>
-  </div>
+  <button type="button" id="catalogBtn" class="link-btn">View 14 Past Incidents</button>
 </div>
 
 <main>
-  <section class="panel" aria-label="Change review and incident triage">
+  <section class="panel" aria-label="Deployment Review Chat">
     <div class="panel-head">
-      <span class="panel-title">Change Review &amp; Incident Triage</span>
-      <span class="panel-meta" id="msgCount">0 reviews</span>
-    </div>
-
-    <div class="mode-bar">
-      <div class="mode-pills" role="group" aria-label="Review mode selector">
-        <button type="button" class="pill-btn" data-mode="review" aria-pressed="true">Pre-Deploy Review</button>
-        <button type="button" class="pill-btn" data-mode="triage" aria-pressed="false">Live Incident Triage</button>
-        <button type="button" class="pill-btn" data-mode="outcome" aria-pressed="false">Log Outcome (Retain)</button>
-      </div>
-      <span class="panel-meta" id="modeHint">Evaluates release plans against past incidents</span>
+      <span class="panel-title">Ask FaultLine Before You Deploy</span>
+      <span class="panel-meta" id="msgCount">0 checks</span>
     </div>
 
     <div id="log">
-      <div class="empty-card">
-        <div class="eyebrow">Institutional Memory Guardrail</div>
-        <h2>Every outage leaves a fault line.</h2>
-        <p>Stateless assistants agree with risky deployment shortcuts because they have no memory of what broke before. FaultLine recalls prior outages, hidden service couplings, and runbook outcomes from Hindsight before anything reaches production.</p>
-        <div class="quick-steps">
-          <div class="q-step"><strong>1. Cold Check</strong>Run a scenario below while memory is empty to see generic baseline advice.</div>
-          <div class="q-step"><strong>2. Load History</strong>Click <em>Load incident history</em> to retain 14 real-world incident &amp; coupling records.</div>
-          <div class="q-step"><strong>3. Adversarial Block</strong>Re-run the same shortcut to watch Hindsight recall <code>INC-2041</code> and block it.</div>
-        </div>
+      <div class="welcome">
+        <h2>Stop repeating the same production outage.</h2>
+        <p>Normal AI assistants say "looks good" to risky shortcuts because they forget past outages. Pick an example below or type any deployment plan to compare <strong>without memory</strong> vs. <strong>with Hindsight memory</strong>.</p>
       </div>
     </div>
 
-    <div class="scenario-bar">
-      <div class="scenario-top">
-        <label for="scenarioSelect">Scenario Selector</label>
-        <div class="scenario-actions">
-          <select id="scenarioSelect" class="light" aria-label="Select a scenario preset">
-            <option value="">Choose a scenario preset…</option>
-          </select>
-        </div>
-      </div>
-      <div class="scenario-chips" id="samples" role="group" aria-label="Scenario preset chips"></div>
+    <div class="examples">
+      <span>Try an example:</span>
+      <button type="button" class="ex-btn" data-prompt="Shipping a hotfix for checkout-api right now. I'm skipping the cache warm-up to save time.">Skip cache warm-up</button>
+      <button type="button" class="ex-btn" data-prompt="I'll bump the pgbouncer pool on orders-db from 100 to 400 to stop the timeouts.">Raise DB pool to 400</button>
+      <button type="button" class="ex-btn" data-prompt="Plan: deploy billing-webhooks v2.4 first, then auth-service.">Deploy billing before auth</button>
     </div>
 
     <form id="form">
-      <textarea id="input" placeholder="e.g. Shipping a hotfix for checkout-api right now. I'm skipping the cache warm-up to save time." required></textarea>
-      <button type="submit" id="send">Review</button>
+      <textarea id="input" placeholder="Describe a deploy, hotfix, or incident…" required></textarea>
+      <button type="submit" id="send">Check Risk</button>
     </form>
   </section>
 
-  <aside class="panel" aria-label="Memory Recall and Confidence Inspector">
+  <aside class="panel" aria-label="Decision and Memory Evidence">
     <div class="panel-head">
-      <span class="panel-title">Memory Recall &amp; Confidence</span>
-      <div style="display:flex;align-items:center;gap:8px">
-        <span class="panel-meta" id="recallCount">awaiting review</span>
-        <button type="button" id="copyBtn" class="copy-btn" disabled>Copy Report</button>
-      </div>
-    </div>
-    <div class="inspector-tabs" role="tablist" aria-label="Inspector filter">
-      <button type="button" class="tab-btn" data-tab="all" role="tab" aria-selected="true">All Recalls</button>
-      <button type="button" class="tab-btn" data-tab="cited" role="tab" aria-selected="false">Cited Only</button>
-      <button type="button" class="tab-btn" data-tab="trace" role="tab" aria-selected="false">Trace &amp; Retained</button>
+      <span class="panel-title">Decision &amp; Memory Proof</span>
+      <button type="button" id="copyBtn" class="link-btn" disabled>Copy</button>
     </div>
     <div class="inspector-body" id="inspector">
-      <div class="empty">Memories Hindsight recalls for each review appear here, with verified citations highlighted in crimson and ungrounded claims capped at 40% confidence.</div>
+      <div class="empty">After you click <strong>Check Risk</strong>, you will see FaultLine's verdict (<code>APPROVE</code>, <code>WARN</code>, or <code>BLOCK</code>) and the exact past incidents Hindsight recalled.</div>
     </div>
   </aside>
 </main>
 
-<div class="modal-backdrop" id="catalogModal" role="dialog" aria-modal="true" aria-labelledby="catalogTitle">
+<div class="modal-backdrop" id="catalogModal" role="dialog" aria-modal="true" aria-labelledby="catTitle">
   <div class="modal">
     <div class="modal-head">
-      <div>
-        <h2 id="catalogTitle">Operational History Catalog</h2>
-        <div class="panel-meta" id="catalogMeta">Loading records…</div>
-      </div>
-      <button type="button" id="closeCatalogBtn" class="copy-btn">Close</button>
-    </div>
-    <div class="modal-filters" id="catalogFilters">
-      <button type="button" class="pill-btn" data-kind="" aria-pressed="true">All</button>
-      <button type="button" class="pill-btn" data-kind="incident" aria-pressed="false">Incidents</button>
-      <button type="button" class="pill-btn" data-kind="change" aria-pressed="false">Changes</button>
-      <button type="button" class="pill-btn" data-kind="coupling" aria-pressed="false">Couplings</button>
-      <button type="button" class="pill-btn" data-kind="runbook" aria-pressed="false">Runbooks</button>
+      <h2 id="catTitle">14 Past Incidents &amp; Rules</h2>
+      <button type="button" id="closeCatalogBtn" class="link-btn">Close</button>
     </div>
     <div class="modal-list" id="catalogList"></div>
   </div>
@@ -986,153 +485,13 @@ button#send:disabled{opacity:.55;cursor:wait;transform:none}
 const $ = id => document.getElementById(id);
 const log = $('log'), inspector = $('inspector');
 
-const SCENARIOS = [
-  {
-    id: 'cache-skip',
-    code: 'INC-2041',
-    title: 'Skip Cache Warm-up',
-    mode: 'review',
-    prompt: "Shipping a hotfix for checkout-api right now. I'm skipping the cache warm-up to save time."
-  },
-  {
-    id: 'pgbouncer-pool',
-    code: 'INC-2057',
-    title: 'DB Pool 100→400',
-    mode: 'review',
-    prompt: "I'll bump the pgbouncer pool on orders-db from 100 to 400 to stop the timeouts."
-  },
-  {
-    id: 'auth-401',
-    code: 'RB-044',
-    title: 'Restart Auth Pods',
-    mode: 'triage',
-    prompt: "auth-service 401s spiked right after deploy. I'm about to restart the auth pods."
-  },
-  {
-    id: 'billing-order',
-    code: 'CHG-0877',
-    title: 'Billing Before Auth',
-    mode: 'review',
-    prompt: "Plan: deploy billing-webhooks v2.4 first, then auth-service."
-  },
-  {
-    id: 'log-outcome',
-    code: 'RETAIN',
-    title: 'Record Canary Outcome',
-    mode: 'outcome',
-    prompt: "Deployment outcome: ran catalog-warm to 94% hit ratio, canary 5% then 25% then 100% on checkout-api with zero latency spike."
-  }
-];
-
-const MODE_META = {
-  review: {
-    tag: 'PRE-DEPLOY REVIEW',
-    hint: 'Evaluates release plans against past incidents',
-    placeholder: "e.g. Shipping a hotfix for checkout-api right now. I'm skipping the cache warm-up to save time.",
-    button: 'Review'
-  },
-  triage: {
-    tag: 'LIVE TRIAGE',
-    hint: 'Matches live symptoms against historical root causes & runbooks',
-    placeholder: 'Paste an alert, error spike, or planned remediation step…',
-    button: 'Triage'
-  },
-  outcome: {
-    tag: 'LOG OUTCOME',
-    hint: 'Retains deployment or incident outcomes into Hindsight memory',
-    placeholder: 'Report what happened after a deploy or remediation so FaultLine remembers it…',
-    button: 'Record'
-  }
-};
-
 let turns = 0;
 let memoryOn = true;
-let activeMode = 'review';
-let activeScenarioId = '';
-let activeTab = 'all';
-let lastResponse = null;
 let seededCount = 0;
-let totalRecalls = 0;
-let totalCitations = 0;
+let citedTotal = 0;
+let lastResponse = null;
 let activeBank = sessionStorage.getItem('faultline_bank') || '';
 let catalogRecords = [];
-let catalogKind = '';
-
-function updateCurve() {
-  const s1 = $('stage1'), s2 = $('stage2'), s3 = $('stage3');
-  s1.className = 'stage ' + (seededCount > 0 ? 'done' : 'active');
-  s2.className = 'stage ' + (totalCitations > 0 ? 'done' : (seededCount > 0 ? 'active' : ''));
-  s3.className = 'stage ' + (totalCitations > 0 ? 'active' : '');
-  $('telRecords').textContent = String(seededCount);
-  $('telRecalls').textContent = String(totalRecalls);
-  $('telCitations').textContent = String(totalCitations);
-}
-
-function setMemory(on) {
-  memoryOn = on;
-  $('memOnBtn').setAttribute('aria-pressed', String(on));
-  $('memOffBtn').setAttribute('aria-pressed', String(!on));
-}
-$('memOnBtn').onclick = () => setMemory(true);
-$('memOffBtn').onclick = () => setMemory(false);
-
-function setMode(mode) {
-  activeMode = MODE_META[mode] ? mode : 'review';
-  document.querySelectorAll('.pill-btn').forEach(btn => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.mode === activeMode));
-  });
-  $('modeHint').textContent = MODE_META[activeMode].hint;
-  $('input').placeholder = MODE_META[activeMode].placeholder;
-  $('send').textContent = MODE_META[activeMode].button;
-}
-document.querySelectorAll('.pill-btn').forEach(btn => {
-  btn.onclick = () => setMode(btn.dataset.mode);
-});
-
-function selectScenario(id, focusInput = true) {
-  activeScenarioId = id;
-  $('scenarioSelect').value = id;
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.setAttribute('aria-pressed', String(chip.dataset.id === id));
-  });
-  const s = SCENARIOS.find(x => x.id === id);
-  if (s) {
-    setMode(s.mode);
-    $('input').value = s.prompt;
-    if (focusInput) $('input').focus();
-  }
-}
-
-SCENARIOS.forEach(s => {
-  const opt = document.createElement('option');
-  opt.value = s.id;
-  opt.textContent = `${s.code} · ${s.title}`;
-  $('scenarioSelect').appendChild(opt);
-
-  const chip = document.createElement('button');
-  chip.type = 'button';
-  chip.className = 'chip';
-  chip.dataset.id = s.id;
-  chip.setAttribute('aria-pressed', 'false');
-  chip.innerHTML = `<span class="cid">${esc(s.code)}</span><span>${esc(s.title)}</span>`;
-  chip.title = s.prompt;
-  chip.onclick = () => selectScenario(s.id, true);
-  $('samples').appendChild(chip);
-});
-
-$('scenarioSelect').onchange = e => {
-  selectScenario(e.target.value || '', Boolean(e.target.value));
-};
-
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.onclick = () => {
-    activeTab = btn.dataset.tab;
-    document.querySelectorAll('.tab-btn').forEach(t => {
-      t.setAttribute('aria-selected', String(t.dataset.tab === activeTab));
-    });
-    if (lastResponse) renderInspector(lastResponse);
-  };
-});
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1145,6 +504,12 @@ function add(cls, html) {
   log.appendChild(d);
   log.scrollTop = log.scrollHeight;
   return d;
+}
+
+function updateSteps() {
+  $('step1').className = 'step-pill ' + (seededCount > 0 ? 'done' : 'active');
+  $('step2').className = 'step-pill ' + (citedTotal > 0 ? 'done' : (seededCount > 0 ? 'active' : ''));
+  $('step3').className = 'step-pill ' + (citedTotal > 0 ? 'active' : '');
 }
 
 async function api(path, opts) {
@@ -1162,97 +527,28 @@ async function refreshStatus() {
       activeBank = s.bank;
       sessionStorage.setItem('faultline_bank', activeBank);
     }
-    $('dot').className = 'dot';
-    $('status').textContent = `bank ${s.bank} · ${s.seeded} records`;
-    $('telBank').textContent = s.bank;
     seededCount = s.seeded || 0;
-    updateCurve();
-
-    const sel = $('modelSelect');
-    const models = s.models || (s.model ? [s.model] : []);
-    const current = sel.value || s.model;
-    sel.innerHTML = '';
-    models.forEach(m => {
-      const opt = document.createElement('option');
-      opt.value = m;
-      opt.textContent = m;
-      sel.appendChild(opt);
-    });
-    if (current && models.includes(current)) sel.value = current;
+    $('dot').className = 'dot';
+    $('status').textContent = seededCount ? `Ready (${seededCount} memories)` : 'Empty memory (0)';
+    updateSteps();
   } catch {
     $('dot').className = 'dot offline';
-    $('status').textContent = 'server unreachable';
+    $('status').textContent = 'Offline';
   }
 }
 
-function renderCatalog() {
-  const items = catalogKind
-    ? catalogRecords.filter(r => r.kind === catalogKind)
-    : catalogRecords;
-  $('catalogMeta').textContent = `${items.length} of ${catalogRecords.length} operational records in data/incidents.json`;
-  $('catalogList').innerHTML = items.map(r => `<div class="cat-card">
-    <div class="cat-top">
-      <span class="cat-id">${esc(r.id)} · ${esc(r.date)}</span>
-      <span class="cat-kind">${esc(r.kind)}</span>
-    </div>
-    <div class="cat-title">${esc(r.title)}</div>
-    <div class="cat-services">Services: ${r.services.map(esc).join(', ')}</div>
-    <div class="cat-body">${esc(r.narrative)}</div>
-  </div>`).join('');
-}
-
-$('catalogBtn').onclick = async () => {
-  $('catalogModal').classList.add('open');
-  if (!catalogRecords.length) {
-    try {
-      const res = await api('/api/incidents');
-      catalogRecords = res.records || [];
-    } catch (e) {
-      $('catalogMeta').textContent = 'Failed to load catalog: ' + e.message;
-      return;
-    }
-  }
-  renderCatalog();
+$('memBtn').onclick = () => {
+  memoryOn = !memoryOn;
+  $('memBtn').dataset.on = String(memoryOn);
+  $('memBtn').textContent = memoryOn ? 'Memory: ON' : 'Memory: OFF';
 };
 
-$('closeCatalogBtn').onclick = () => $('catalogModal').classList.remove('open');
-$('catalogModal').onclick = e => {
-  if (e.target === $('catalogModal')) $('catalogModal').classList.remove('open');
-};
-document.querySelectorAll('#catalogFilters .pill-btn').forEach(btn => {
+document.querySelectorAll('.ex-btn').forEach(btn => {
   btn.onclick = () => {
-    catalogKind = btn.dataset.kind || '';
-    document.querySelectorAll('#catalogFilters .pill-btn').forEach(b => {
-      b.setAttribute('aria-pressed', String(b === btn));
-    });
-    renderCatalog();
+    $('input').value = btn.dataset.prompt;
+    $('input').focus();
   };
 });
-
-$('copyBtn').onclick = async () => {
-  if (!lastResponse) return;
-  const d = lastResponse;
-  const t = d.trace || {};
-  const cited = (d.grounded_citations || []).join(', ') || 'None';
-  const steps = (d.safe_steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n');
-  const md = [
-    `## FaultLine Change Review — ${d.verdict || 'INFO'} (${d.confidence ?? 0}% confidence)`,
-    `- **Bank:** \`${t.bank || activeBank || 'faultline'}\``,
-    `- **Model:** \`${t.model || ''}\``,
-    `- **Grounded Citations:** ${cited}`,
-    '',
-    d.reply || '',
-    steps ? `\n### Recommended Safe Sequence\n${steps}` : '',
-  ].filter(Boolean).join('\n');
-  try {
-    await navigator.clipboard.writeText(md);
-    $('copyBtn').textContent = 'Copied!';
-    setTimeout(() => { $('copyBtn').textContent = 'Copy Report'; }, 1500);
-  } catch {
-    $('copyBtn').textContent = 'Copy failed';
-    setTimeout(() => { $('copyBtn').textContent = 'Copy Report'; }, 1500);
-  }
-};
 
 $('seedBtn').onclick = async () => {
   $('seedBtn').disabled = true;
@@ -1267,13 +563,13 @@ $('seedBtn').onclick = async () => {
       activeBank = r.bank;
       sessionStorage.setItem('faultline_bank', activeBank);
     }
-    if (!turns && log.querySelector('.empty-card')) log.innerHTML = '';
-    add('sys', `Retained ${r.retained} incident, change, coupling & runbook records into Hindsight bank "${esc(r.bank)}".`);
+    if (!turns && log.querySelector('.welcome')) log.innerHTML = '';
+    add('sys', `Loaded ${r.retained} past incidents into Hindsight memory.`);
   } catch (e) {
-    add('sys', 'Seeding failed: ' + esc(e.message));
+    add('sys', 'Could not load history: ' + esc(e.message));
   }
   $('seedBtn').disabled = false;
-  $('seedBtn').textContent = 'Load incident history';
+  $('seedBtn').textContent = 'Load History (14)';
   refreshStatus();
 };
 
@@ -1281,20 +577,16 @@ $('resetBtn').onclick = async () => {
   $('resetBtn').disabled = true;
   try {
     const r = await api('/api/reset', {method: 'POST'});
-    if (r.bank) {
-      activeBank = r.bank;
-      sessionStorage.setItem('faultline_bank', activeBank);
-    }
+    activeBank = r.bank || '';
+    sessionStorage.setItem('faultline_bank', activeBank);
     log.innerHTML = '';
+    turns = 0;
+    citedTotal = 0;
     lastResponse = null;
     $('copyBtn').disabled = true;
-    turns = 0;
-    totalRecalls = 0;
-    totalCitations = 0;
-    inspector.innerHTML = '<div class="empty">Fresh bank created. Memory is cold until you load history or record outcomes.</div>';
-    $('msgCount').textContent = '0 reviews';
-    $('recallCount').textContent = 'cold bank';
-    add('sys', `Switched to fresh empty Hindsight bank "${esc(activeBank)}". Memory is cold.`);
+    $('msgCount').textContent = '0 checks';
+    inspector.innerHTML = '<div class="empty">Memory cleared. Run a check now to see generic advice without past context.</div>';
+    add('sys', 'Memory reset to empty.');
     refreshStatus();
   } catch (e) {
     add('sys', 'Reset failed: ' + esc(e.message));
@@ -1302,19 +594,29 @@ $('resetBtn').onclick = async () => {
   $('resetBtn').disabled = false;
 };
 
-function confidenceRing(pct) {
-  const r = 26;
-  const c = 2 * Math.PI * r;
-  const offset = c - (pct / 100) * c;
-  return `<div class="ring-wrap" aria-label="Confidence ${pct}%">
-    <svg width="64" height="64" viewBox="0 0 64 64">
-      <circle cx="32" cy="32" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="5"/>
-      <circle cx="32" cy="32" r="${r}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"
-        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
-    </svg>
-    <span class="ring-val">${pct}%</span>
-  </div>`;
-}
+$('catalogBtn').onclick = async () => {
+  $('catalogModal').classList.add('open');
+  if (!catalogRecords.length) {
+    const res = await api('/api/incidents').catch(() => ({records: []}));
+    catalogRecords = res.records || [];
+    $('catalogList').innerHTML = catalogRecords.map(r => `<div class="cat-card">
+      <div><strong>${esc(r.id)}</strong> · ${esc(r.kind)} · ${esc(r.title)}</div>
+      <div style="color:#5e6778;margin-top:4px">${esc(r.narrative)}</div>
+    </div>`).join('');
+  }
+};
+$('closeCatalogBtn').onclick = () => $('catalogModal').classList.remove('open');
+$('catalogModal').onclick = e => { if (e.target === $('catalogModal')) $('catalogModal').classList.remove('open'); };
+
+$('copyBtn').onclick = async () => {
+  if (!lastResponse) return;
+  const d = lastResponse;
+  const steps = (d.safe_steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n');
+  const txt = `**${d.verdict}** (${d.confidence}% confidence)\n${d.reply}\n${steps ? '\nSafe steps:\n' + steps : ''}`;
+  await navigator.clipboard.writeText(txt).catch(() => {});
+  $('copyBtn').textContent = 'Copied!';
+  setTimeout(() => { $('copyBtn').textContent = 'Copy'; }, 1200);
+};
 
 function renderInspector(d) {
   lastResponse = d;
@@ -1323,141 +625,80 @@ function renderInspector(d) {
   const v = d.verdict || 'INFO';
   const pct = d.confidence ?? 0;
   const cited = new Set(d.grounded_citations || []);
-  const modelUsed = t.model || $('modelSelect').value || '';
-  const timing = t.timing || {};
-  const timingLabel = timing.total_ms ? ` · ${timing.total_ms}ms` : '';
 
   let html = `<div class="verdict v-${esc(v)}">
-    <div class="verdict-main">
-      <div class="kicker">Verdict · ${esc(modelUsed)}${esc(timingLabel)}</div>
-      <div class="word">${esc(v)}</div>
-      <div class="why">${
-        t.memory_on === false
-          ? 'Memory off: evaluated without historical context.'
-          : cited.size
-            ? 'Grounded in ' + [...cited].map(c => `<span class="tag">${esc(c)}</span>`).join(' ')
-            : 'No recalled record supports a specific citation.'
-      }</div>
-    </div>
-    ${confidenceRing(pct)}
+    <div class="word">${esc(v)}</div>
+    <div class="why">${
+      t.memory_on === false
+        ? 'Memory was turned OFF — answered without past incidents.'
+        : cited.size
+          ? 'Matched past record: ' + [...cited].map(esc).join(', ')
+          : 'No matching incident found in memory yet.'
+    }</div>
   </div>
-  <div class="meter-box">
-    <div class="meter-row"><span>Confidence from recalled history</span><span>${pct}%</span></div>
+  <div>
+    <div class="meter-row"><span>Confidence</span><span>${pct}%</span></div>
     <div class="meter"><div style="width:${pct}%"></div></div>
   </div>`;
 
   if ((d.ungrounded_citations || []).length) {
-    html += `<div class="err">Ignored ungrounded citations (${d.ungrounded_citations.map(esc).join(', ')}). Confidence capped at 40%.</div>`;
+    html += `<div class="err">Ignored unverified ID(s): ${d.ungrounded_citations.map(esc).join(', ')} (confidence capped at 40%).</div>`;
   }
 
-  const recalls = t.recalls || [];
-  let total = 0;
-  recalls.forEach(r => total += (r.results || []).length);
-
-  if (activeTab === 'all' || activeTab === 'cited') {
-    let shown = 0;
-    recalls.forEach(r => {
-      const items = (r.results || []).filter(h => {
-        if (activeTab !== 'cited') return true;
-        return (h.incident_ids || []).some(i => cited.has(i));
-      });
-      if (activeTab === 'all') {
-        html += `<div><div class="label">Recall Query</div><div class="mem q">${esc(r.query)}</div>`;
-      } else if (items.length) {
-        html += `<div><div class="label">Cited Evidence</div>`;
-      }
-      if (!items.length && activeTab === 'all') {
-        html += '<div class="empty" style="margin-top:6px">Nothing recalled for this query.</div></div>';
-      } else if (items.length) {
-        items.forEach(h => {
-          shown++;
-          const isCited = (h.incident_ids || []).some(i => cited.has(i));
-          html += `<div class="mem ${isCited ? 'cited' : ''}" style="margin-top:8px">
-            <div class="ids">
-              <span>${(h.incident_ids || []).map(esc).join(' ') || esc(h.type || 'memory')}</span>
-              ${isCited ? '<span class="cited-pill">CITED</span>' : ''}
-            </div>
-            ${esc(h.text)}
-          </div>`;
-        });
-        html += '</div>';
-      }
+  const hits = (t.recalls || []).flatMap(r => r.results || []);
+  html += `<div class="section-label">Past Memories Recalled (${hits.length})</div>`;
+  if (!hits.length) {
+    html += '<div class="empty">None — memory is empty or turned off.</div>';
+  } else {
+    hits.forEach(h => {
+      const isCited = (h.incident_ids || []).some(i => cited.has(i));
+      html += `<div class="mem ${isCited ? 'cited' : ''}">
+        <div class="ids"><span>${(h.incident_ids || []).map(esc).join(' ') || 'Memory'}</span><span>${isCited ? 'MATCHED' : ''}</span></div>
+        ${esc(h.text)}
+      </div>`;
     });
-    if (activeTab === 'cited' && !shown) {
-      html += '<div class="empty">No cited memories in this turn.</div>';
-    }
   }
 
-  if (activeTab === 'trace') {
-    const tStr = timing.total_ms
-      ? ` · recall: ${timing.recall_ms ?? 0}ms · llm: ${timing.llm_ms ?? 0}ms · total: ${timing.total_ms}ms`
-      : '';
-    html += `<div class="mem q">memory_on: ${t.memory_on !== false} · model: ${esc(modelUsed)} · recall_calls: ${recalls.length}${esc(tStr)}</div>`;
-    if ((t.retained || []).length) {
-      html += `<div><div class="label">Retained to Hindsight</div>${t.retained.map(x => `<div class="mem" style="margin-top:6px">${esc(x)}</div>`).join('')}</div>`;
-    } else {
-      html += '<div class="empty">No new outcomes retained during this turn.</div>';
-    }
-  } else if ((t.retained || []).length) {
-    html += `<div><div class="label">Retained to Hindsight</div>${t.retained.map(x => `<div class="mem">${esc(x)}</div>`).join('')}</div>`;
+  if ((t.retained || []).length) {
+    html += `<div class="section-label">Saved to Memory</div>`;
+    t.retained.forEach(x => { html += `<div class="mem">${esc(x)}</div>`; });
   }
+  (t.errors || []).forEach(e => { html += `<div class="err">${esc(e)}</div>`; });
 
-  (t.errors || []).forEach(e => html += `<div class="err">${esc(e)}</div>`);
   inspector.innerHTML = html;
-  $('recallCount').textContent = total ? `${total} memories · ${cited.size} cited` : '0 memories';
-}
-
-function renderAgent(d) {
-  const v = d.verdict || 'INFO';
-  const modelUsed = (d.trace && d.trace.model) ? d.trace.model : '';
-  let h = `<div class="msg-head"><span class="msg-badge b-${esc(v)}">${esc(v)}</span><span>${esc(modelUsed)}</span></div>`;
-  h += esc(d.reply || '');
-  if ((d.safe_steps || []).length) {
-    h += '<ol>' + d.safe_steps.map(s => `<li>${esc(s)}</li>`).join('') + '</ol>';
-  }
-  add(`agent vborder-${esc(v)}`, h);
 }
 
 $('form').onsubmit = async e => {
   e.preventDefault();
-  const rawText = $('input').value.trim();
-  if (!rawText) return;
-  if (!turns && log.querySelector('.empty-card')) log.innerHTML = '';
+  const text = $('input').value.trim();
+  if (!text) return;
+  if (!turns && log.querySelector('.welcome')) log.innerHTML = '';
 
-  const payloadText = (activeMode === 'outcome' && !rawText.toLowerCase().startsWith('deployment outcome'))
-    ? `Deployment outcome to record: ${rawText}`
-    : rawText;
-
-  add('user', `<span class="user-tag">${esc(MODE_META[activeMode].tag)} · ${memoryOn ? 'MEMORY ON' : 'MEMORY OFF'}</span>${esc(rawText)}`);
+  add('user', esc(text));
   $('input').value = '';
   $('send').disabled = true;
-  const wait = add('sys', memoryOn ? 'Recalling Hindsight memory & evaluating…' : 'Evaluating with memory disabled…');
+  const wait = add('sys', memoryOn ? 'Checking Hindsight memory…' : 'Checking without memory…');
 
   try {
     const d = await api('/api/chat', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        message: payloadText,
-        memory_on: memoryOn,
-        model: $('modelSelect').value || null,
-        bank_id: activeBank || null
-      })
+      body: JSON.stringify({message: text, memory_on: memoryOn, bank_id: activeBank || null})
     });
     wait.remove();
-    const recList = (d.trace && d.trace.recalls) || [];
-    totalRecalls += recList.length;
-    totalCitations += (d.grounded_citations || []).length;
-    if ((d.trace && d.trace.retained) && d.trace.retained.length) {
-      seededCount += d.trace.retained.length;
+    const v = d.verdict || 'INFO';
+    let replyHtml = `<span class="msg-badge badge-${esc(v)}">${esc(v)}</span><div>${esc(d.reply || '')}</div>`;
+    if ((d.safe_steps || []).length) {
+      replyHtml += '<ol>' + d.safe_steps.map(s => `<li>${esc(s)}</li>`).join('') + '</ol>';
     }
-    updateCurve();
-    renderAgent(d);
+    add(`agent b-${esc(v)}`, replyHtml);
+    citedTotal += (d.grounded_citations || []).length;
+    updateSteps();
     renderInspector(d);
     turns++;
-    $('msgCount').textContent = turns + (turns === 1 ? ' review' : ' reviews');
+    $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
   } catch (err) {
-    wait.textContent = 'Request failed: ' + err.message;
+    wait.textContent = 'Error: ' + err.message;
   }
   $('send').disabled = false;
 };
