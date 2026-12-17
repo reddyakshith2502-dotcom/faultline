@@ -1,0 +1,252 @@
+"""Deterministic unit tests for FaultLine memory, agent loop, seeding, and Band formatting."""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+import unittest
+from types import SimpleNamespace
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from band_agent import _format_reply  # noqa: E402
+from faultline.agent import FaultLineAgent, _extract_json  # noqa: E402
+from faultline.memory import Memory  # noqa: E402
+from scripts.seed import format_record, seed  # noqa: E402
+
+
+class FakeHindsightClient:
+    """In-memory stub of the Hindsight SDK client."""
+
+    def __init__(self):
+        self.banks = []
+        self.retained = []
+        self.recall_calls = []
+        self.canned_results = []
+
+    def create_bank(self, **kwargs):
+        self.banks.append(kwargs)
+        return {"ok": True}
+
+    def retain(self, **kwargs):
+        self.retained.append(kwargs)
+        return {"ok": True}
+
+    def retain_batch(self, bank_id, items, **_kwargs):
+        for item in items:
+            self.retained.append({"bank_id": bank_id, **item})
+        return {"count": len(items)}
+
+    def recall(self, bank_id, query, **_kwargs):
+        self.recall_calls.append((bank_id, query))
+        return SimpleNamespace(results=self.canned_results)
+
+
+class FakeCompletions:
+    def __init__(self, handler):
+        self._handler = handler
+
+    def create(self, **kwargs):
+        return self._handler(**kwargs)
+
+
+class FakeLLM:
+    def __init__(self, handler):
+        self.chat = SimpleNamespace(completions=FakeCompletions(handler))
+
+
+def _msg_response(content: str = "", tool_calls=None):
+    msg = SimpleNamespace(content=content, tool_calls=tool_calls or [])
+    return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+
+
+def _tool_call(call_id: str, name: str, arguments: dict):
+    return SimpleNamespace(
+        id=call_id,
+        function=SimpleNamespace(name=name, arguments=json.dumps(arguments)),
+    )
+
+
+class TestExtractJson(unittest.TestCase):
+    def test_handles_fences_and_think_tags(self):
+        raw = '<think>reasoning...</think>\n```json\n{"verdict": "BLOCK", "confidence": 95}\n```'
+        parsed = _extract_json(raw)
+        self.assertEqual(parsed, {"verdict": "BLOCK", "confidence": 95})
+
+    def test_returns_none_for_invalid_text(self):
+        self.assertIsNone(_extract_json("plain text without json"))
+
+
+class TestMemoryAndSeeding(unittest.TestCase):
+    def test_batch_seed_retains_all_records(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="test-bank")
+        count = seed(memory)
+        self.assertEqual(count, 14)
+        self.assertEqual(len(client.retained), 14)
+        self.assertTrue(any("INC-2041" in item["content"] for item in client.retained))
+
+    def test_recall_extracts_incident_ids(self):
+        client = FakeHindsightClient()
+        client.canned_results = [
+            SimpleNamespace(
+                text="[INC-2041] Checkout latency spike after hotfix skipped cache warm-up",
+                type="world",
+                context="incident",
+                document_id="INC-2041",
+            )
+        ]
+        memory = Memory(client=client, bank_id="test-bank")
+        hits = memory.recall("checkout-api cache warm-up")
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["incident_ids"], ["INC-2041"])
+
+    def test_format_record_contains_expected_fields(self):
+        text = format_record(
+            {
+                "id": "INC-9999",
+                "kind": "incident",
+                "date": "2026-10-01",
+                "title": "Sample outage",
+                "services": ["api", "db"],
+                "narrative": "Rolled back.",
+            }
+        )
+        self.assertIn("[INC-9999]", text)
+        self.assertIn("api, db", text)
+
+
+class TestFaultLineAgent(unittest.TestCase):
+    def test_prerecall_deduplication_and_citation_grounding(self):
+        client = FakeHindsightClient()
+        client.canned_results = [
+            SimpleNamespace(
+                text="[INC-2041] Cache stampede on checkout-api.",
+                type="world",
+                context="incident",
+                document_id="INC-2041",
+            )
+        ]
+        memory = Memory(client=client, bank_id="test-bank")
+
+        turns = {"n": 0}
+
+        def handler(**_kwargs):
+            turns["n"] += 1
+            if turns["n"] == 1:
+                # Duplicate query should hit per-turn cache without a second Hindsight call.
+                return _msg_response(
+                    tool_calls=[_tool_call("c1", "recall_incidents", {"query": "skip cache warm-up"})]
+                )
+            return _msg_response(
+                json.dumps(
+                    {
+                        "reply": "Blocked due to INC-2041.",
+                        "verdict": "BLOCK",
+                        "confidence": 96,
+                        "citations": ["INC-2041", "INC-9999"],
+                        "safe_steps": ["Run catalog-warm", "Canary 5%"],
+                    }
+                )
+            )
+
+        agent = FaultLineAgent(memory=memory, llm=FakeLLM(handler))
+        res = agent.run("s1", "skip cache warm-up", memory_on=True)
+
+        self.assertEqual(len(client.recall_calls), 1)
+        self.assertEqual(res["verdict"], "BLOCK")
+        self.assertEqual(res["grounded_citations"], ["INC-2041"])
+        self.assertEqual(res["ungrounded_citations"], ["INC-9999"])
+        # Ungrounded citation must cap confidence at 40.
+        self.assertEqual(res["confidence"], 40)
+        self.assertIn("timing", res["trace"])
+
+    def test_cold_mode_skips_memory_and_tools(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="test-bank")
+
+        seen_tools = []
+
+        def handler(**kwargs):
+            seen_tools.append(kwargs.get("tools"))
+            return _msg_response(
+                json.dumps({"reply": "Watch metrics.", "verdict": "WARN", "confidence": 65, "citations": [], "safe_steps": []})
+            )
+
+        agent = FaultLineAgent(memory=memory, llm=FakeLLM(handler))
+        res = agent.run("s1", "skip cache warm-up", memory_on=False)
+
+        self.assertEqual(client.recall_calls, [])
+        self.assertEqual(seen_tools, [None])
+        self.assertEqual(res["verdict"], "WARN")
+
+    def test_tool_use_failed_falls_back_cleanly(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="test-bank")
+        calls = []
+
+        def handler(**kwargs):
+            calls.append(kwargs.get("tools"))
+            if kwargs.get("tools") is not None:
+                raise RuntimeError("tool_use_failed: attempted to call tool 'json'")
+            return _msg_response(
+                json.dumps({"reply": "Safe.", "verdict": "APPROVE", "confidence": 80, "citations": [], "safe_steps": []})
+            )
+
+        agent = FaultLineAgent(memory=memory, llm=FakeLLM(handler))
+        res = agent.run("s1", "deploy service", memory_on=True)
+
+        self.assertEqual(res["verdict"], "APPROVE")
+        self.assertIsNotNone(calls[0])
+        self.assertIsNone(calls[1])
+
+    def test_record_outcome_retains_new_memory(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="test-bank")
+        turns = {"n": 0}
+
+        def handler(**_kwargs):
+            turns["n"] += 1
+            if turns["n"] == 1:
+                return _msg_response(
+                    tool_calls=[
+                        _tool_call(
+                            "c1",
+                            "record_outcome",
+                            {"summary": "checkout-api canary passed", "outcome": "success"},
+                        )
+                    ]
+                )
+            return _msg_response(
+                json.dumps({"reply": "Logged.", "verdict": "INFO", "confidence": 90, "citations": [], "safe_steps": []})
+            )
+
+        agent = FaultLineAgent(memory=memory, llm=FakeLLM(handler))
+        res = agent.run("s1", "Canary succeeded", memory_on=True)
+
+        self.assertEqual(len(res["trace"]["retained"]), 1)
+        self.assertIn("checkout-api canary passed", res["trace"]["retained"][0])
+
+
+class TestBandFormatting(unittest.TestCase):
+    def test_format_reply_renders_sections(self):
+        formatted = _format_reply(
+            {
+                "verdict": "BLOCK",
+                "confidence": 94,
+                "grounded_citations": ["INC-2041"],
+                "ungrounded_citations": [],
+                "reply": "Do not skip cache warm-up.",
+                "safe_steps": ["Warm cache", "Canary 5%"],
+                "trace": {"model": "openai/gpt-oss-120b", "retained": [], "timing": {"recall_ms": 42, "total_ms": 310}},
+            }
+        )
+        self.assertIn("**[BLOCK]** (Confidence: 94%)", formatted)
+        self.assertIn("Grounded in: INC-2041", formatted)
+        self.assertIn("1. Warm cache", formatted)
+        self.assertIn("Recall: 42 ms", formatted)
+
+
+if __name__ == "__main__":
+    unittest.main()

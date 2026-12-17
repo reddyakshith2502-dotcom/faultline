@@ -1061,17 +1061,23 @@ $('seedBtn').onclick = async () => {
 };
 
 $('resetBtn').onclick = async () => {
-  await api('/api/reset', {method: 'POST'});
-  log.innerHTML = '';
-  lastResponse = null;
-  turns = 0;
-  totalRecalls = 0;
-  totalCitations = 0;
-  inspector.innerHTML = '<div class="empty">Fresh bank created. Memory is cold until you load history or record outcomes.</div>';
-  $('msgCount').textContent = '0 reviews';
-  $('recallCount').textContent = 'cold bank';
-  add('sys', 'Switched to a fresh empty Hindsight bank. Memory is cold.');
-  refreshStatus();
+  $('resetBtn').disabled = true;
+  try {
+    await api('/api/reset', {method: 'POST'});
+    log.innerHTML = '';
+    lastResponse = null;
+    turns = 0;
+    totalRecalls = 0;
+    totalCitations = 0;
+    inspector.innerHTML = '<div class="empty">Fresh bank created. Memory is cold until you load history or record outcomes.</div>';
+    $('msgCount').textContent = '0 reviews';
+    $('recallCount').textContent = 'cold bank';
+    add('sys', 'Switched to a fresh empty Hindsight bank. Memory is cold.');
+    refreshStatus();
+  } catch (e) {
+    add('sys', 'Reset failed: ' + esc(e.message));
+  }
+  $('resetBtn').disabled = false;
 };
 
 function confidenceRing(pct) {
@@ -1095,10 +1101,12 @@ function renderInspector(d) {
   const pct = d.confidence ?? 0;
   const cited = new Set(d.grounded_citations || []);
   const modelUsed = t.model || $('modelSelect').value || '';
+  const timing = t.timing || {};
+  const timingLabel = timing.total_ms ? ` · ${timing.total_ms}ms` : '';
 
   let html = `<div class="verdict v-${esc(v)}">
     <div class="verdict-main">
-      <div class="kicker">Verdict · ${esc(modelUsed)}</div>
+      <div class="kicker">Verdict · ${esc(modelUsed)}${esc(timingLabel)}</div>
       <div class="word">${esc(v)}</div>
       <div class="why">${
         t.memory_on === false
@@ -1158,7 +1166,10 @@ function renderInspector(d) {
   }
 
   if (activeTab === 'trace') {
-    html += `<div class="mem q">memory_on: ${t.memory_on !== false} · model: ${esc(modelUsed)} · recall_calls: ${recalls.length}</div>`;
+    const tStr = timing.total_ms
+      ? ` · recall: ${timing.recall_ms ?? 0}ms · llm: ${timing.llm_ms ?? 0}ms · total: ${timing.total_ms}ms`
+      : '';
+    html += `<div class="mem q">memory_on: ${t.memory_on !== false} · model: ${esc(modelUsed)} · recall_calls: ${recalls.length}${esc(tStr)}</div>`;
     if ((t.retained || []).length) {
       html += `<div><div class="label">Retained to Hindsight</div>${t.retained.map(x => `<div class="mem" style="margin-top:6px">${esc(x)}</div>`).join('')}</div>`;
     } else {

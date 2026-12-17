@@ -1,4 +1,6 @@
 """Band AI remote agent runner for FaultLine (Hindsight + Groq)."""
+from __future__ import annotations
+
 import asyncio
 import os
 import pathlib
@@ -21,38 +23,58 @@ from scripts.seed import seed  # noqa: E402
 
 MENTION_RE = re.compile(r"^@\S+\s*")
 
+HELP_TEXT = (
+    "**FaultLine Commands:**\n"
+    "- Describe any deployment, hotfix, or incident to review it with Hindsight memory.\n"
+    "- `/seed` — Load the 14 historical incident, change, coupling, and runbook records.\n"
+    "- `/reset` — Switch to a fresh empty Hindsight bank (cold baseline).\n"
+    "- `/cold <prompt>` — Run a review with Hindsight memory disabled for side-by-side contrast."
+)
 
-def _format_reply(data: dict) -> str:
-    """Render FaultLine's structured verdict and grounded citations for Band rooms."""
+
+def _format_reply(data: dict[str, Any]) -> str:
+    """Render FaultLine's structured verdict, grounded citations, and timing for Band rooms."""
     verdict = data.get("verdict", "INFO")
     confidence = data.get("confidence", 0)
     grounded = data.get("grounded_citations", [])
     ungrounded = data.get("ungrounded_citations", [])
+    trace = data.get("trace") or {}
+    timing = trace.get("timing") or {}
 
     header = f"**[{verdict}]** (Confidence: {confidence}%)"
     if grounded:
         header += f" · Grounded in: {', '.join(grounded)}"
 
-    lines = [header, "", data.get("reply", "").strip()]
+    lines = [header, "", (data.get("reply") or "").strip()]
 
     steps = data.get("safe_steps") or []
     if steps:
-        lines.append("")
-        lines.append("**Recommended safe sequence:**")
+        lines.extend(["", "**Recommended safe sequence:**"])
         lines.extend(f"{i}. {step}" for i, step in enumerate(steps, 1))
 
     if ungrounded:
-        lines.append("")
-        lines.append(
-            f"_Note: Ignored ungrounded citations ({', '.join(ungrounded)}); confidence capped._"
-        )
+        lines.extend([
+            "",
+            f"_Note: Ignored ungrounded citations ({', '.join(ungrounded)}); confidence capped._",
+        ])
 
-    retained = (data.get("trace") or {}).get("retained") or []
+    retained = trace.get("retained") or []
     if retained:
-        lines.append("")
-        lines.append(f"_Retained {len(retained)} new outcome(s) to Hindsight._")
+        lines.extend(["", f"_Retained {len(retained)} new outcome(s) to Hindsight._"])
+
+    if timing.get("total_ms"):
+        lines.extend([
+            "",
+            f"_Model: `{trace.get('model', '')}` · Recall: {timing.get('recall_ms', 0)} ms · Total: {timing['total_ms']} ms_",
+        ])
 
     return "\n".join(lines).strip()
+
+
+def _resolve_mentions(msg: PlatformMessage, tools: AgentToolsProtocol) -> list[Any]:
+    if msg.sender_id:
+        return [{"id": msg.sender_id, "handle": msg.sender_name or ""}]
+    return [p["id"] for p in tools.participants[:1] if isinstance(p, dict) and p.get("id")]
 
 
 class FaultLineBandAdapter(SimpleAdapter[list[dict[str, Any]]]):
@@ -83,16 +105,10 @@ class FaultLineBandAdapter(SimpleAdapter[list[dict[str, Any]]]):
     ) -> None:
         del history, participants_msg, contacts_msg, is_session_bootstrap
         text = MENTION_RE.sub("", (msg.content or "").strip()).strip()
-        if msg.sender_id:
-            mention: list[Any] = [{"id": msg.sender_id, "handle": msg.sender_name or ""}]
-        else:
-            mention = [p["id"] for p in tools.participants[:1] if isinstance(p, dict) and p.get("id")]
+        mention = _resolve_mentions(msg, tools)
 
-        if not text:
-            await tools.send_message(
-                "Describe a deployment, hotfix, or incident to review (or run `/seed`, `/reset`, `/cold <prompt>`).",
-                mentions=mention,
-            )
+        if not text or text.lower() in {"/help", "help"}:
+            await tools.send_message(HELP_TEXT, mentions=mention)
             return
 
         if text.lower() == "/seed":
@@ -102,8 +118,8 @@ class FaultLineBandAdapter(SimpleAdapter[list[dict[str, Any]]]):
                     f"Retained {count} incident, change, coupling, and runbook records into Hindsight bank `{self.memory.bank_id}`.",
                     mentions=mention,
                 )
-            except Exception as e:
-                await tools.send_message(f"Seeding failed: {e}", mentions=mention)
+            except Exception as exc:
+                await tools.send_message(f"Seeding failed: {exc}", mentions=mention)
             return
 
         if text.lower() == "/reset":
@@ -136,8 +152,8 @@ class FaultLineBandAdapter(SimpleAdapter[list[dict[str, Any]]]):
                     "tool_result",
                 )
             await tools.send_message(_format_reply(result), mentions=mention)
-        except Exception as e:
-            await tools.send_message(f"FaultLine error: {e}", mentions=mention)
+        except Exception as exc:
+            await tools.send_message(f"FaultLine error: {exc}", mentions=mention)
 
 
 async def main() -> None:

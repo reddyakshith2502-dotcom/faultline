@@ -1,11 +1,19 @@
-"""FaultLine agent: Groq function calling on top of Hindsight memory."""
+"""FaultLine agent: deterministic Hindsight pre-recall, Groq tool loop, and citation grounding."""
+from __future__ import annotations
+
 import json
 import os
 import re
+import time
+from typing import Any
 
 from groq import Groq
 
 from .memory import Memory
+
+VALID_VERDICTS = frozenset({"BLOCK", "WARN", "APPROVE", "INFO"})
+MAX_HISTORY_MESSAGES = 24
+MAX_TOOL_TURNS = 4
 
 SYSTEM_MEMORY = """You are FaultLine, a principal reliability engineer with perfect memory of this
 organisation's production history. Engineers bring you proposed changes and live incidents.
@@ -61,33 +69,46 @@ TOOLS = [
 ]
 
 
-def _extract_json(text: str) -> dict | None:
-    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
-    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+def _extract_json(text: str) -> dict[str, Any] | None:
+    """Parse JSON from model output, stripping reasoning tags and markdown code fences."""
+    cleaned = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+    cleaned = re.sub(r"^```(?:json)?|```$", "", cleaned, flags=re.M).strip()
     try:
-        return json.loads(text)
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
     except Exception:
-        m = re.search(r"\{.*\}", text, flags=re.S)
-        if m:
-            try:
-                return json.loads(m.group(0))
-            except Exception:
-                return None
-    return None
+        match = re.search(r"\{.*\}", cleaned, flags=re.S)
+        if not match:
+            return None
+        try:
+            parsed = json.loads(match.group(0))
+            return parsed if isinstance(parsed, dict) else None
+        except Exception:
+            return None
+
+
+def _normalize_query(query: str) -> str:
+    return " ".join((query or "").lower().split())
+
+
+def _format_hits(hits: list[dict[str, Any]], empty_text: str) -> str:
+    return "\n".join(f"- {hit['text']}" for hit in hits) or empty_text
 
 
 class FaultLineAgent:
-    def __init__(self, memory: Memory):
+    """Executes change-risk and incident-triage reviews backed by Hindsight memory."""
+
+    def __init__(self, memory: Memory, llm: Any | None = None):
         self.memory = memory
-        self._llm: Groq | None = None
+        self._llm = llm
         self.models = [
             os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             os.getenv("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b"),
             "openai/gpt-oss-20b",
         ]
-        self.history: dict[str, list[dict]] = {}
+        self.history: dict[str, list[dict[str, str]]] = {}
 
-    def _get_llm(self) -> Groq:
+    def _get_llm(self) -> Any:
         if self._llm is None:
             api_key = os.getenv("GROQ_API_KEY", "").strip()
             if not api_key:
@@ -95,116 +116,226 @@ class FaultLineAgent:
             self._llm = Groq(api_key=api_key)
         return self._llm
 
-    # --- LLM call with retries + model fallback (Groq tool calls can fail validation) ---
-    def _chat(self, messages, tools=None, preferred_model: str | None = None):
+    def _chat(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+        preferred_model: str | None = None,
+    ) -> tuple[Any, str]:
+        """Call Groq with retries, tool-validation fallback, and ordered model fallback."""
         llm = self._get_llm()
-        last_err = None
+        last_err: Exception | None = None
         order = self.models
         if preferred_model:
             order = [preferred_model] + [m for m in self.models if m != preferred_model]
+
         for model in order:
             use_tools = tools
             for _attempt in range(2):
                 try:
-                    kwargs = {"model": model, "messages": messages, "temperature": 0.2}
+                    kwargs: dict[str, Any] = {
+                        "model": model,
+                        "messages": messages,
+                        "temperature": 0.2,
+                    }
                     if use_tools:
                         kwargs.update(tools=use_tools, tool_choice="auto")
                     return llm.chat.completions.create(**kwargs), model
-                except Exception as e:  # tool_use_failed, rate limit, malformed call...
-                    last_err = e
-                    # If the model tried to emit its final JSON via a fake 'json' tool, retry without tools.
-                    if use_tools and "tool_use_failed" in str(e):
+                except Exception as exc:  # tool_use_failed, rate limit, transient API error
+                    last_err = exc
+                    # Some models try to emit final JSON via a non-existent 'json' tool; retry plain text.
+                    if use_tools and "tool_use_failed" in str(exc):
                         use_tools = None
         raise RuntimeError(f"LLM unavailable: {last_err}")
 
-    def run(self, session_id: str, message: str, memory_on: bool = True, model: str | None = None) -> dict:
-        trace = {"recalls": [], "retained": [], "memory_on": memory_on, "model": model or self.models[0], "errors": []}
+    def _recall_once(
+        self,
+        query: str,
+        trace: dict[str, Any],
+        recall_cache: dict[str, list[dict[str, Any]]],
+    ) -> list[dict[str, Any]]:
+        """Query Hindsight while deduplicating identical queries within the same turn."""
+        key = _normalize_query(query)
+        if key in recall_cache:
+            return recall_cache[key]
+
+        t0 = time.perf_counter()
+        hits = self.memory.recall(query)
+        trace["timing"]["recall_ms"] += round((time.perf_counter() - t0) * 1000)
+        recall_cache[key] = hits
+        trace["recalls"].append({"query": query, "results": hits})
+        return hits
+
+    def run(
+        self,
+        session_id: str,
+        message: str,
+        memory_on: bool = True,
+        model: str | None = None,
+    ) -> dict[str, Any]:
+        """Run one review or triage turn and return verdict, grounded citations, and trace."""
+        t_start = time.perf_counter()
+        trace: dict[str, Any] = {
+            "recalls": [],
+            "retained": [],
+            "memory_on": memory_on,
+            "model": model or self.models[0],
+            "timing": {"recall_ms": 0, "llm_ms": 0, "total_ms": 0},
+            "errors": [],
+        }
+        recall_cache: dict[str, list[dict[str, Any]]] = {}
+
         hist = self.history.setdefault(session_id, [])
-        messages = [{"role": "system", "content": SYSTEM_MEMORY if memory_on else SYSTEM_COLD}]
-        messages += hist[-6:]
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": SYSTEM_MEMORY if memory_on else SYSTEM_COLD},
+            *hist[-6:],
+        ]
 
         if memory_on:
-            # Always recall first, so the answer never depends on the model choosing to call a tool.
+            # Always pre-recall before the first LLM call so safety never depends on tool choice.
             try:
-                hits = self.memory.recall(message)
-                trace["recalls"].append({"query": message, "results": hits})
-                block = "\n".join(f"- {h['text']}" for h in hits) or "(no relevant memories)"
+                hits = self._recall_once(message, trace, recall_cache)
+                block = _format_hits(hits, "(no relevant memories)")
                 messages.append({"role": "system", "content": f"Hindsight recalled these memories:\n{block}"})
-            except Exception as e:
-                trace["errors"].append(f"Hindsight recall failed: {e}")
+            except Exception as exc:
+                trace["errors"].append(f"Hindsight recall failed: {exc}")
+
         messages.append({"role": "user", "content": message})
 
         try:
             tools = TOOLS if memory_on else None
-            for _ in range(4):  # bounded tool loop
+            t_llm = time.perf_counter()
+            for _ in range(MAX_TOOL_TURNS):
                 resp, used_model = self._chat(messages, tools, preferred_model=model)
                 trace["model"] = used_model
                 msg = resp.choices[0].message
-                if not getattr(msg, "tool_calls", None):
+                tool_calls = getattr(msg, "tool_calls", None)
+                if not tool_calls:
                     break
+
                 messages.append(
                     {
                         "role": "assistant",
                         "content": msg.content or "",
                         "tool_calls": [
-                            {"id": c.id, "type": "function",
-                             "function": {"name": c.function.name, "arguments": c.function.arguments}}
-                            for c in msg.tool_calls
+                            {
+                                "id": call.id,
+                                "type": "function",
+                                "function": {
+                                    "name": call.function.name,
+                                    "arguments": call.function.arguments,
+                                },
+                            }
+                            for call in tool_calls
                         ],
                     }
                 )
-                for call in msg.tool_calls:
+                for call in tool_calls:
                     messages.append(
-                        {"role": "tool", "tool_call_id": call.id, "content": self._run_tool(call, trace)}
+                        {
+                            "role": "tool",
+                            "tool_call_id": call.id,
+                            "content": self._run_tool(call, trace, recall_cache),
+                        }
                     )
             else:
-                resp, used_model = self._chat(messages, preferred_model=model)  # force a final answer
+                # Exhausted tool budget; force a final JSON answer with tools disabled.
+                resp, used_model = self._chat(messages, preferred_model=model)
                 trace["model"] = used_model
                 msg = resp.choices[0].message
-            raw = msg.content or ""
-        except Exception as e:
-            trace["errors"].append(str(e))
-            return self._finish(session_id, message, {"reply": f"Agent error: {e}", "verdict": "INFO"}, trace)
 
+            trace["timing"]["llm_ms"] = round((time.perf_counter() - t_llm) * 1000)
+            raw = msg.content or ""
+        except Exception as exc:
+            trace["errors"].append(str(exc))
+            trace["timing"]["total_ms"] = round((time.perf_counter() - t_start) * 1000)
+            return self._finish(
+                session_id,
+                message,
+                {"reply": f"Agent error: {exc}", "verdict": "INFO"},
+                trace,
+            )
+
+        trace["timing"]["total_ms"] = round((time.perf_counter() - t_start) * 1000)
         data = _extract_json(raw) or {"reply": raw.strip() or "No answer produced.", "verdict": "INFO"}
         return self._finish(session_id, message, data, trace)
 
-    def _run_tool(self, call, trace) -> str:
+    def _run_tool(
+        self,
+        call: Any,
+        trace: dict[str, Any],
+        recall_cache: dict[str, list[dict[str, Any]]],
+    ) -> str:
         try:
             args = json.loads(call.function.arguments or "{}")
+            if not isinstance(args, dict):
+                return "Error: tool arguments must be a JSON object."
         except Exception:
             return "Error: tool arguments were not valid JSON. Retry with valid JSON."
+
+        name = call.function.name
         try:
-            if call.function.name == "recall_incidents":
-                hits = self.memory.recall(args.get("query", ""))
-                trace["recalls"].append({"query": args.get("query", ""), "results": hits})
-                return "\n".join(f"- {h['text']}" for h in hits) or "No relevant memories."
-            if call.function.name == "record_outcome":
-                text = f"[engineer-reported, {args.get('outcome')}] {args.get('summary')}"
+            if name == "recall_incidents":
+                query = str(args.get("query", "")).strip()
+                if not query:
+                    return "Error: query must be a non-empty string."
+                hits = self._recall_once(query, trace, recall_cache)
+                return _format_hits(hits, "No relevant memories.")
+
+            if name == "record_outcome":
+                summary = str(args.get("summary", "")).strip()
+                outcome = str(args.get("outcome", "info")).strip()
+                if not summary:
+                    return "Error: summary must be non-empty."
+                text = f"[engineer-reported, {outcome}] {summary}"
                 self.memory.retain(text, context="outcome reported during chat", tags=["outcome"])
                 trace["retained"].append(text)
                 return "Stored in Hindsight."
-        except Exception as e:
-            trace["errors"].append(f"{call.function.name} failed: {e}")
-            return f"Error: {e}"
-        return "Error: unknown tool."
+        except Exception as exc:
+            trace["errors"].append(f"{name} failed: {exc}")
+            return f"Error: {exc}"
 
-    def _finish(self, session_id, message, data, trace) -> dict:
-        recalled_ids = {i for r in trace["recalls"] for h in r["results"] for i in h["incident_ids"]}
+        return f"Error: unknown tool '{name}'."
+
+    def _finish(
+        self,
+        session_id: str,
+        message: str,
+        data: dict[str, Any],
+        trace: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Validate verdict, ground citations against recalled IDs, and update session history."""
+        recalled_ids = {
+            incident_id
+            for recall_entry in trace["recalls"]
+            for hit in recall_entry["results"]
+            for incident_id in hit["incident_ids"]
+        }
+
+        verdict = str(data.get("verdict", "INFO")).upper()
+        data["verdict"] = verdict if verdict in VALID_VERDICTS else "INFO"
+
         cited = [c for c in data.get("citations", []) if isinstance(c, str)]
         data["citations"] = cited
         data["grounded_citations"] = [c for c in cited if c in recalled_ids]
         data["ungrounded_citations"] = [c for c in cited if c not in recalled_ids]
-        data.setdefault("safe_steps", [])
+
+        steps = data.get("safe_steps")
+        data["safe_steps"] = [str(s) for s in steps] if isinstance(steps, list) else []
+
         try:
             data["confidence"] = max(0, min(100, int(data.get("confidence", 0))))
         except Exception:
             data["confidence"] = 0
-        if data["ungrounded_citations"]:  # never let the UI present an invented record as memory
+
+        if data["ungrounded_citations"]:
+            # Never let the UI present an invented incident ID with high confidence.
             data["confidence"] = min(data["confidence"], 40)
-        self.history[session_id] = self.history.get(session_id, []) + [
+
+        updated = self.history.get(session_id, []) + [
             {"role": "user", "content": message},
-            {"role": "assistant", "content": data.get("reply", "")},
+            {"role": "assistant", "content": str(data.get("reply", ""))},
         ]
+        self.history[session_id] = updated[-MAX_HISTORY_MESSAGES:]
         data["trace"] = trace
         return data
