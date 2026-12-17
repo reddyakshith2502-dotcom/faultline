@@ -1,0 +1,86 @@
+[
+  {
+    "id": "INC-2041", "kind": "incident", "date": "2026-09-03",
+    "services": ["checkout-api", "redis-catalog-cache", "catalog-pg"],
+    "title": "Checkout latency spike after hotfix skipped cache warm-up",
+    "narrative": "Hotfix checkout-api v4.18.2 was shipped at 14:12 UTC with the catalog cache warm-up step skipped to save time. Redis catalog cache was cold, so every product lookup fell through to catalog-pg. p99 checkout latency went from 280 ms to 6.4 s within 4 minutes, catalog-pg CPU hit 97%, and checkout error rate reached 11%. Restarting checkout-api pods made it worse because the new pods also started cold. Rolled back at 14:31 (19 minutes of degradation, est. revenue impact $41k). Root cause: cache stampede on catalog lookups. Verified safe sequence: run `catalog-warm --top 50000` and wait for hit ratio above 90%, then canary 5% for 10 minutes, then 25%, then 100%."
+  },
+  {
+    "id": "CHG-0877", "kind": "change", "date": "2026-09-10",
+    "services": ["auth-service", "billing-webhooks"],
+    "title": "Wrong deploy order for auth-service and billing-webhooks",
+    "narrative": "billing-webhooks v2.3 depends on the v2 token endpoint shipped in auth-service v5.6. Billing was deployed first, so every webhook got a 401 and retried. The retry storm queued 180k webhooks and delayed invoice emails by 2 hours. Rolled back billing-webhooks after 14 minutes. Correct order: auth-service first, verify /v2/token health, then billing-webhooks."
+  },
+  {
+    "id": "COUP-012", "kind": "coupling", "date": "2026-09-12",
+    "services": ["billing-webhooks", "auth-token-refresh"],
+    "title": "Billing webhook retries overload auth token refresh",
+    "narrative": "Observed three times (Sep 10, Sep 12, Oct 6): billing-webhooks retries use exponential backoff with base 1 s and no jitter, so retries synchronise and hit auth-token-refresh in bursts. Auth p99 rose from 120 ms to 3.1 s and unrelated services started failing token refresh. Mitigation that worked: cap webhook retry concurrency at 50 and enable jitter. Any change to billing retry config or auth capacity should be treated as a joint change."
+  },
+  {
+    "id": "INC-2057", "kind": "incident", "date": "2026-09-17",
+    "services": ["orders-db", "pgbouncer", "order-service"],
+    "title": "Pool size hotfix exhausted Postgres connections",
+    "narrative": "To relieve order-service timeouts an engineer raised pgbouncer pool size on orders-db from 100 to 400 as a temporary fix. Primary max_connections is 500, so connections were exhausted, replication lag reached 45 s, and order-service 5xx hit 22%. Rolled back after 16 minutes. True root cause was a slow query missing an index on orders(customer_id, created_at). Fix: `CREATE INDEX CONCURRENTLY` and keep pool size at or below 150."
+  },
+  {
+    "id": "RB-031", "kind": "runbook", "date": "2026-09-20",
+    "services": ["checkout-api", "catalog-pg", "redis-catalog-cache"],
+    "title": "Runbook effectiveness: checkout latency spikes",
+    "narrative": "Across 11 checkout latency incidents: restarting checkout-api pods succeeded 1 of 6 times and made load worse 4 times because new pods start with cold caches. Enabling the circuit breaker on catalog lookups plus adding read replicas for catalog-pg succeeded 5 of 5 times. Recommended order: enable circuit breaker, add replicas, warm cache, and only then consider restarts."
+  },
+  {
+    "id": "INC-2063", "kind": "incident", "date": "2026-09-24",
+    "services": ["search-indexer", "elasticsearch"],
+    "title": "Full reindex flag flipped during business hours",
+    "narrative": "Feature flag reindex_full=true was enabled in production at 11:05 UTC. Elasticsearch heap pressure hit 92%, search returned 503 for 31 minutes. Fix: run reindexes off-peak (after 22:00 UTC) with a throttle of 2000 docs/s and a heap alert at 75%."
+  },
+  {
+    "id": "CHG-0902", "kind": "change", "date": "2026-10-01",
+    "services": ["notifications-service", "notifications-db"],
+    "title": "NOT NULL migration locked the notifications table",
+    "narrative": "Migration added a NOT NULL column with a default to a 380M row table. The table was locked for 14 minutes and push notifications were dropped. Safe pattern: add the column as nullable, backfill in batches of 10k rows, then add the constraint using NOT VALID followed by VALIDATE."
+  },
+  {
+    "id": "INC-2071", "kind": "incident", "date": "2026-10-08",
+    "services": ["payments-gateway"],
+    "title": "Skipped canary on TLS cipher config change",
+    "narrative": "A payments-gateway config change (TLS cipher list) went straight to 100% without a canary. 8% of payments failed with handshake errors for acquirer Meridian Bank, rollback took 11 minutes. Required process: 5% canary for 15 minutes while watching handshake_error_rate and payment_success_rate per acquirer."
+  },
+  {
+    "id": "COUP-019", "kind": "coupling", "date": "2026-10-10",
+    "services": ["inventory-sync", "catalog-pg", "catalog-warm"],
+    "title": "inventory-sync cron collides with cache warm-up",
+    "narrative": "inventory-sync runs at 02:00 UTC and issues heavy scans on catalog-pg. When catalog-warm was also scheduled at 02:00, catalog-pg CPU hit 94% and both jobs timed out. Warm-up must run at 01:30 UTC or after 02:40 UTC, never concurrently with inventory-sync."
+  },
+  {
+    "id": "INC-2080", "kind": "incident", "date": "2026-10-15",
+    "services": ["redis-sessions", "checkout-api"],
+    "title": "Eviction policy change logged users out",
+    "narrative": "Redis eviction policy was changed from allkeys-lru to volatile-ttl on the sessions cluster to save memory. Session keys without TTL were evicted first, 7% of users were logged out mid-checkout, and cart abandonment rose 3x for 40 minutes. Rolled back. Never change eviction policy on redis-sessions without auditing keys that lack TTL."
+  },
+  {
+    "id": "RB-044", "kind": "runbook", "date": "2026-10-18",
+    "services": ["auth-service"],
+    "title": "Runbook effectiveness: 401 spikes after deploy",
+    "narrative": "For 401 spikes right after an auth-service deploy: checking signing key rotation (kid mismatch between auth-service and the API gateway JWKS cache) resolved 4 of 4 incidents in under 10 minutes. Restarting auth pods resolved 0 of 3 and caused extra token refresh load."
+  },
+  {
+    "id": "CHG-0931", "kind": "change", "date": "2026-10-22",
+    "services": ["checkout-api"],
+    "title": "Friday evening checkout deploy went unattended",
+    "narrative": "checkout-api with flag changes was deployed Friday 17:00 UTC. An elevated 5xx at 17:40 took 52 minutes to triage because the on-call engineer was not the author. Team policy since then: no checkout-api deploys after 15:00 UTC on Fridays unless the author is on call."
+  },
+  {
+    "id": "INC-2094", "kind": "incident", "date": "2026-11-04",
+    "services": ["api-gateway", "inventory-service"],
+    "title": "Doubling gateway rate limit pushed load downstream",
+    "narrative": "To stop 429s for partner Northwind, the gateway rate limit was doubled from 600 to 1200 req/s. The extra traffic saturated inventory-service (CPU 95%, p99 4.2 s) and affected all partners. Rolled back after 23 minutes. Fix: per-partner limits plus a queue in front of inventory-service."
+  },
+  {
+    "id": "CHG-0955", "kind": "change", "date": "2026-11-12",
+    "services": ["catalog-service", "redis-catalog-cache"],
+    "title": "Reference rollout: catalog-service v7.1 with zero incidents",
+    "narrative": "catalog-service v7.1 shipped cleanly using this sequence: run catalog-warm until hit ratio is above 90%, canary at 5% for 10 minutes watching p99 and cache hit ratio, then 25% for 10 minutes, then 100%. No alerts fired. Use this as the default rollout pattern for any service backed by redis-catalog-cache."
+  }
+]
