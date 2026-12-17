@@ -33,7 +33,7 @@ HELP_TEXT = (
 
 
 def _format_reply(data: dict[str, Any]) -> str:
-    """Render FaultLine's structured verdict, grounded citations, and timing for Band rooms."""
+    """Render FaultLine 2.0 council verdict, digital twin summary, and citations for Band rooms."""
     verdict = data.get("verdict", "INFO")
     confidence = data.get("confidence", 0)
     grounded = data.get("grounded_citations", [])
@@ -46,6 +46,26 @@ def _format_reply(data: dict[str, Any]) -> str:
         header += f" · Grounded in: {', '.join(grounded)}"
 
     lines = [header, "", (data.get("reply") or "").strip()]
+
+    twin = data.get("digital_twin") or {}
+    if twin:
+        proj = twin.get("projected_metrics") or {}
+        lines.extend([
+            "",
+            f"**Digital Twin (Simulated {twin.get('risk_level', 'LOW')} Risk):** "
+            f"p99 ~{proj.get('p99_latency_ms', 0)} ms · errors ~{proj.get('error_rate_pct', 0)}% · "
+            f"saturation ~{proj.get('saturation_pct', 0)}%",
+        ])
+
+    dep = data.get("dependency_graph") or {}
+    indirect = dep.get("indirect_services") or []
+    if indirect:
+        lines.append(f"**Indirect Blast Radius:** {', '.join(indirect[:5])}")
+
+    council = data.get("council") or []
+    if council:
+        lines.extend(["", "**5-Agent Council:**"])
+        lines.extend(f"- **{a['name']}** (`{a['stance']}`): {a['summary']}" for a in council)
 
     steps = data.get("safe_steps") or []
     if steps:

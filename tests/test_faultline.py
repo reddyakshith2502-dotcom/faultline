@@ -12,7 +12,10 @@ sys.path.insert(0, str(ROOT))
 
 from band_agent import _format_reply  # noqa: E402
 from faultline.agent import FaultLineAgent, _extract_json  # noqa: E402
+from faultline.azure_adapters import get_azure_readiness  # noqa: E402
+from faultline.graph import DependencyGraph  # noqa: E402
 from faultline.memory import Memory  # noqa: E402
+from faultline.twin import simulate_deployment  # noqa: E402
 from scripts.seed import format_record, seed  # noqa: E402
 
 
@@ -244,6 +247,82 @@ class TestFaultLineAgent(unittest.TestCase):
         self.assertEqual(client.recall_calls, [("custom-bank", "deploy check")])
         self.assertEqual(res["trace"]["bank"], "custom-bank")
         self.assertEqual(memory.bank_id, "default-bank")
+
+
+class TestFaultLine2Features(unittest.TestCase):
+    def test_dependency_graph_finds_indirect_blast_radius(self):
+        graph = DependencyGraph()
+        analysis = graph.analyze("Deploy checkout-api v2.4.0 and skip cache warm-up")
+        self.assertIn("checkout-api", analysis["direct_services"])
+        self.assertIn("catalog-pg", analysis["indirect_services"])
+        self.assertGreater(analysis["blast_radius_score"], 0)
+        self.assertIn("INC-2041", analysis["related_records"])
+
+    def test_digital_twin_marks_predictions_as_simulated(self):
+        graph = DependencyGraph()
+        dep = graph.analyze("Deploy checkout-api v2.4.0 and skip cache warm-up")
+        twin = simulate_deployment(
+            "Deploy checkout-api v2.4.0 and skip cache warm-up",
+            dep,
+            [{"incident_ids": ["INC-2041"], "text": "INC-2041"}],
+        )
+        self.assertTrue(twin["is_simulated"])
+        self.assertIn("SIMULATED", twin["label"])
+        self.assertEqual(twin["risk_level"], "CRITICAL")
+        self.assertEqual(twin["projected_metrics"]["p99_latency_ms"], 6400)
+
+    def test_council_and_learning_engine_end_to_end(self):
+        client = FakeHindsightClient()
+        client.canned_results = [
+            SimpleNamespace(
+                text="[INC-2041] Cache stampede on checkout-api.",
+                type="world",
+                context="incident",
+                document_id="INC-2041",
+            )
+        ]
+        memory = Memory(client=client, bank_id="test-bank")
+        agent = FaultLineAgent(
+            memory=memory,
+            llm=FakeLLM(
+                lambda **_kw: _msg_response(
+                    json.dumps(
+                        {
+                            "reply": "Skip cache warm-up caused INC-2041.",
+                            "verdict": "WARN",
+                            "confidence": 92,
+                            "citations": ["INC-2041"],
+                            "safe_steps": ["Run catalog-warm", "Canary 5%"],
+                        }
+                    )
+                )
+            ),
+        )
+        res = agent.run("s1", "Deploy checkout-api and skip cache warm-up", memory_on=True)
+        # Blocking policy + grounded INC-2041 escalates WARN -> BLOCK.
+        self.assertEqual(res["verdict"], "BLOCK")
+        self.assertEqual(len(res["council"]), 5)
+        self.assertTrue(res["requires_human_approval"])
+        self.assertTrue(any(p["policy_id"] == "POL-CACHE-01" for p in res["policies"]))
+
+        approved = agent.learning.approve_plan(res["prediction_id"], "alice", "Using safe canary")
+        self.assertEqual(approved["human_approval"]["reviewer"], "alice")
+
+        learned = agent.learning.record_actual_outcome(
+            prediction_id=res["prediction_id"],
+            actual_outcome="success",
+            actual_p99_ms=230,
+            actual_error_pct=0.1,
+            notes="Followed catalog-warm and canary safely",
+        )
+        self.assertTrue(learned["prediction_accurate"])
+        self.assertTrue(learned["outage_prevented"])
+        self.assertEqual(agent.learning.analytics()["outages_prevented"], 1)
+
+    def test_azure_readiness_hybrid_mode(self):
+        info = get_azure_readiness().to_dict()
+        self.assertIn("mode", info)
+        self.assertIn("azure_ai_foundry", info["services"])
 
 
 class TestBandFormatting(unittest.TestCase):

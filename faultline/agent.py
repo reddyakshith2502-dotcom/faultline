@@ -10,7 +10,11 @@ from typing import Any
 
 from groq import Groq
 
+from .azure_adapters import get_azure_readiness
+from .council import LearningEngine, build_council_report
+from .graph import DependencyGraph
 from .memory import Memory
+from .twin import simulate_deployment
 
 logger = logging.getLogger("faultline.agent")
 
@@ -101,9 +105,17 @@ def _format_hits(hits: list[dict[str, Any]], empty_text: str) -> str:
 class FaultLineAgent:
     """Executes change-risk and incident-triage reviews backed by Hindsight memory."""
 
-    def __init__(self, memory: Memory, llm: Any | None = None):
+    def __init__(
+        self,
+        memory: Memory,
+        llm: Any | None = None,
+        graph: DependencyGraph | None = None,
+        learning: LearningEngine | None = None,
+    ):
         self.memory = memory
         self._llm = llm
+        self.graph = graph or DependencyGraph()
+        self.learning = learning or LearningEngine(memory)
         self.models = [
             os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             os.getenv("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b"),
@@ -207,6 +219,20 @@ class FaultLineAgent:
             except Exception as exc:
                 trace["errors"].append(f"Hindsight recall failed: {exc}")
 
+        graph_analysis = self.graph.analyze(message)
+        if graph_analysis["all_affected"]:
+            messages.append(
+                {
+                    "role": "system",
+                    "content": (
+                        "Service dependency blast radius:\n"
+                        f"- Direct services: {', '.join(graph_analysis['direct_services'])}\n"
+                        f"- Indirect affected services: {', '.join(graph_analysis['indirect_services']) or 'none'}\n"
+                        f"- Related incident IDs in graph: {', '.join(graph_analysis['related_records']) or 'none'}"
+                    ),
+                }
+            )
+
         messages.append({"role": "user", "content": message})
 
         try:
@@ -258,14 +284,17 @@ class FaultLineAgent:
             trace["timing"]["total_ms"] = round((time.perf_counter() - t_start) * 1000)
             return self._finish(
                 history_key,
+                active_bank,
+                memory_on,
                 message,
                 {"reply": f"Agent error: {exc}", "verdict": "INFO"},
                 trace,
+                graph_analysis,
             )
 
         trace["timing"]["total_ms"] = round((time.perf_counter() - t_start) * 1000)
         data = _extract_json(raw) or {"reply": raw.strip() or "No answer produced.", "verdict": "INFO"}
-        result = self._finish(history_key, message, data, trace)
+        result = self._finish(history_key, active_bank, memory_on, message, data, trace, graph_analysis)
         logger.info(
             "review bank=%s model=%s verdict=%s confidence=%s citations=%s total_ms=%s",
             active_bank,
@@ -323,17 +352,16 @@ class FaultLineAgent:
     def _finish(
         self,
         history_key: str,
+        active_bank: str,
+        memory_on: bool,
         message: str,
         data: dict[str, Any],
         trace: dict[str, Any],
+        graph_analysis: dict[str, Any],
     ) -> dict[str, Any]:
-        """Validate verdict, ground citations against recalled IDs, and update session history."""
-        recalled_ids = {
-            incident_id
-            for recall_entry in trace["recalls"]
-            for hit in recall_entry["results"]
-            for incident_id in hit["incident_ids"]
-        }
+        """Validate verdict, ground citations, run council/twin/policies, and log prediction."""
+        recalled_hits = [hit for r in trace["recalls"] for hit in r["results"]]
+        recalled_ids = {incident_id for hit in recalled_hits for incident_id in hit["incident_ids"]}
 
         verdict = str(data.get("verdict", "INFO")).upper()
         data["verdict"] = verdict if verdict in VALID_VERDICTS else "INFO"
@@ -353,6 +381,36 @@ class FaultLineAgent:
 
         if data["ungrounded_citations"]:
             data["confidence"] = min(data["confidence"], 40)
+
+        twin = simulate_deployment(message, graph_analysis, recalled_hits)
+        council = build_council_report(
+            message=message,
+            memory_on=memory_on,
+            recalled_hits=recalled_hits,
+            graph_analysis=graph_analysis,
+            twin=twin,
+            llm_data=data,
+        )
+        data["verdict"] = council["final_verdict"]
+        if not data["safe_steps"] and council["safe_steps"]:
+            data["safe_steps"] = council["safe_steps"]
+
+        pred_id = self.learning.record_prediction(
+            bank_id=active_bank,
+            message=message,
+            verdict=data["verdict"],
+            confidence=data["confidence"],
+            twin=twin,
+            grounded_citations=data["grounded_citations"],
+        )
+
+        data["prediction_id"] = pred_id
+        data["council"] = council["agents"]
+        data["policies"] = council["policies"]
+        data["requires_human_approval"] = council["requires_human_approval"]
+        data["dependency_graph"] = graph_analysis
+        data["digital_twin"] = twin
+        data["azure_readiness"] = get_azure_readiness().to_dict()
 
         updated = self.history.get(history_key, []) + [
             {"role": "user", "content": message},

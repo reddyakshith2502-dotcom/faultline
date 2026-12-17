@@ -1,0 +1,325 @@
+"""FaultLine 2.0 Multi-Agent Reliability Council, Policy Gate, and Learning Engine."""
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from .memory import Memory
+
+
+def evaluate_policies(
+    message: str,
+    recalled_hits: list[dict[str, Any]],
+    twin: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Evaluate deployment text and twin projections against deterministic engineering policies."""
+    lower = (message or "").lower()
+    recalled_ids = {i for h in recalled_hits for i in (h.get("incident_ids") or [])}
+    violations: list[dict[str, str]] = []
+
+    if "skip" in lower and ("warm" in lower or "cache" in lower):
+        violations.append(
+            {
+                "policy_id": "POL-CACHE-01",
+                "rule": "Catalog cache warm-up (>90% hit ratio) required before checkout/catalog deploy",
+                "severity": "BLOCK",
+                "evidence": "INC-2041" if "INC-2041" in recalled_ids else "Pre-flight cache guardrail",
+            }
+        )
+
+    if ("pgbouncer" in lower or "pool" in lower) and ("400" in lower or "bump" in lower):
+        violations.append(
+            {
+                "policy_id": "POL-DB-02",
+                "rule": "Keep pgbouncer pool <=150 (primary max_connections=500)",
+                "severity": "BLOCK",
+                "evidence": "INC-2057" if "INC-2057" in recalled_ids else "DB connection ceiling",
+            }
+        )
+
+    if "billing" in lower and "auth" in lower and ("first" in lower or "before" in lower):
+        violations.append(
+            {
+                "policy_id": "POL-ORDER-03",
+                "rule": "Deploy auth-service and verify /v2/token before billing-webhooks",
+                "severity": "BLOCK",
+                "evidence": "CHG-0877" if "CHG-0877" in recalled_ids else "Service deploy order policy",
+            }
+        )
+
+    if "friday" in lower and ("15:00" in lower or "17:" in lower or "evening" in lower or "checkout" in lower):
+        violations.append(
+            {
+                "policy_id": "POL-WINDOW-04",
+                "rule": "No Friday checkout-api deploys after 15:00 UTC unless author is on call",
+                "severity": "WARN",
+                "evidence": "CHG-0931" if "CHG-0931" in recalled_ids else "Release window policy",
+            }
+        )
+
+    if ("100%" in lower and "canary" in lower) or ("reindex" in lower and "business" in lower):
+        violations.append(
+            {
+                "policy_id": "POL-CANARY-05",
+                "rule": "Progressive canary or off-peak throttle required for high-risk changes",
+                "severity": "WARN",
+                "evidence": "INC-2071" if "INC-2071" in recalled_ids else "Canary policy",
+            }
+        )
+
+    if not violations and twin.get("risk_level") in {"HIGH", "CRITICAL"}:
+        violations.append(
+            {
+                "policy_id": "POL-TWIN-06",
+                "rule": "Digital Twin predicts elevated degradation risk; canary + approval required",
+                "severity": "WARN",
+                "evidence": f"Simulated error={twin['projected_metrics']['error_rate_pct']}%",
+            }
+        )
+
+    return violations
+
+
+def build_council_report(
+    message: str,
+    memory_on: bool,
+    recalled_hits: list[dict[str, Any]],
+    graph_analysis: dict[str, Any],
+    twin: dict[str, Any],
+    llm_data: dict[str, Any],
+) -> dict[str, Any]:
+    """Assemble the 5 specialized council agent assessments and consolidated evidence gate."""
+    grounded = llm_data.get("grounded_citations") or []
+    policies = evaluate_policies(message, recalled_hits, twin)
+    direct = graph_analysis.get("direct_services") or []
+    indirect = graph_analysis.get("indirect_services") or []
+    proj = twin.get("projected_metrics") or {}
+
+    # 1. Incident Memory Agent
+    if not memory_on:
+        mem_stance = "ABSTAIN"
+        mem_summary = "Memory toggled OFF; skipped historical Hindsight lookup."
+    elif recalled_hits:
+        mem_stance = "ALERT" if grounded else "INFO"
+        mem_summary = (
+            f"Recalled {len(recalled_hits)} Hindsight record(s)"
+            + (f" citing {', '.join(grounded)}." if grounded else ".")
+        )
+    else:
+        mem_stance = "CLEAR"
+        mem_summary = "Hindsight bank queried; no matching past outage found."
+
+    # 2. Dependency Analysis Agent
+    if indirect:
+        dep_stance = "ALERT" if len(indirect) >= 3 else "WARN"
+        dep_summary = (
+            f"Direct: {', '.join(direct)}. Indirect blast radius ({len(indirect)}): "
+            f"{', '.join(indirect[:5])}{'…' if len(indirect) > 5 else ''}."
+        )
+    elif direct:
+        dep_stance = "INFO"
+        dep_summary = f"Isolated to {', '.join(direct)}; no multi-hop downstream couplings flagged."
+    else:
+        dep_stance = "CLEAR"
+        dep_summary = "No cataloged production service names matched in prompt."
+
+    # 3. Deployment Risk Agent (LLM)
+    risk_verdict = llm_data.get("verdict", "INFO")
+    risk_summary = (llm_data.get("reply") or "").strip()
+
+    # 4. Simulation Agent (Digital Twin)
+    twin_risk = twin.get("risk_level", "LOW")
+    twin_stance = "BLOCK" if twin_risk == "CRITICAL" else ("WARN" if twin_risk in {"HIGH", "MEDIUM"} else "APPROVE")
+    twin_summary = (
+        f"Simulated {twin_risk} risk: p99 {proj.get('p99_latency_ms', 0)} ms, "
+        f"errors {proj.get('error_rate_pct', 0)}%, saturation {proj.get('saturation_pct', 0)}%."
+    )
+
+    # 5. Compliance & Recovery Agent
+    blocking_policies = [p for p in policies if p["severity"] == "BLOCK"]
+    comp_stance = "BLOCK" if blocking_policies else ("WARN" if policies else "APPROVE")
+    recovery_steps = llm_data.get("safe_steps") or [
+        s["steps"] for s in (twin.get("recovery_scenarios") or [])
+    ]
+    if policies:
+        comp_summary = f"{len(policies)} policy check(s) triggered ({', '.join(p['policy_id'] for p in policies)})."
+    else:
+        comp_summary = "No policy violations; standard progressive canary recommended."
+
+    # Consolidate verdict: deterministic policies + grounded memory can escalate WARN -> BLOCK when memory is active.
+    final_verdict = risk_verdict
+    if memory_on and blocking_policies and grounded and final_verdict != "BLOCK":
+        final_verdict = "BLOCK"
+
+    agents = [
+        {
+            "id": "memory",
+            "name": "Incident Memory Agent",
+            "role": "Hindsight historical recall & citation grounding",
+            "stance": mem_stance,
+            "summary": mem_summary,
+            "evidence": grounded,
+        },
+        {
+            "id": "dependency",
+            "name": "Dependency Analysis Agent",
+            "role": "Multi-hop service graph & coupling blast radius",
+            "stance": dep_stance,
+            "summary": dep_summary,
+            "evidence": graph_analysis.get("related_records") or [],
+        },
+        {
+            "id": "risk",
+            "name": "Deployment Risk Agent",
+            "role": "Adversarial LLM change & hotfix evaluation",
+            "stance": risk_verdict,
+            "summary": risk_summary,
+            "evidence": grounded,
+        },
+        {
+            "id": "simulation",
+            "name": "Simulation Agent (Twin)",
+            "role": "Simulated production latency, error & saturation model",
+            "stance": twin_stance,
+            "summary": twin_summary,
+            "evidence": twin.get("failure_modes") or [],
+        },
+        {
+            "id": "compliance",
+            "name": "Compliance & Recovery Agent",
+            "role": "Policy gate & verified recovery sequencing",
+            "stance": comp_stance,
+            "summary": comp_summary,
+            "evidence": [p["policy_id"] for p in policies],
+        },
+    ]
+
+    return {
+        "final_verdict": final_verdict,
+        "agents": agents,
+        "policies": policies,
+        "safe_steps": recovery_steps,
+        "requires_human_approval": final_verdict in {"BLOCK", "WARN"},
+    }
+
+
+class LearningEngine:
+    """Tracks pre-deploy predictions, human approvals, and predicted-vs-actual accuracy."""
+
+    def __init__(self, memory: Memory):
+        self.memory = memory
+        self.predictions: dict[str, dict[str, Any]] = {}
+        self.history: list[dict[str, Any]] = []
+
+    def record_prediction(
+        self,
+        *,
+        bank_id: str,
+        message: str,
+        verdict: str,
+        confidence: int,
+        twin: dict[str, Any],
+        grounded_citations: list[str],
+    ) -> str:
+        """Register a pre-deploy prediction so post-deploy outcomes can be scored."""
+        pred_id = f"PRED-{uuid.uuid4().hex[:8].upper()}"
+        proj = twin.get("projected_metrics") or {}
+        entry = {
+            "prediction_id": pred_id,
+            "bank_id": bank_id,
+            "message": message,
+            "predicted_verdict": verdict,
+            "predicted_risk": twin.get("risk_level", "LOW"),
+            "predicted_p99_ms": proj.get("p99_latency_ms", 220),
+            "predicted_error_pct": proj.get("error_rate_pct", 0.2),
+            "confidence": confidence,
+            "grounded_citations": grounded_citations,
+            "human_approval": None,
+            "actual": None,
+        }
+        self.predictions[pred_id] = entry
+        return pred_id
+
+    def approve_plan(self, prediction_id: str, reviewer: str, notes: str = "") -> dict[str, Any] | None:
+        """Record an authorized human reviewer sign-off for a safe rollout plan."""
+        entry = self.predictions.get(prediction_id)
+        approval = {"reviewer": reviewer, "notes": notes, "status": "approved_with_safeguards"}
+        if entry is not None:
+            entry["human_approval"] = approval
+        return entry or {"prediction_id": prediction_id, "human_approval": approval}
+
+    def record_actual_outcome(
+        self,
+        *,
+        prediction_id: str | None = None,
+        bank_id: str | None = None,
+        actual_outcome: str,
+        actual_p99_ms: int | None = None,
+        actual_error_pct: float | None = None,
+        notes: str = "",
+    ) -> dict[str, Any]:
+        """Compare predicted vs. actual post-deploy telemetry and retain the lesson in Hindsight."""
+        pred = self.predictions.get(prediction_id or "") if prediction_id else None
+        target_bank = bank_id or (pred["bank_id"] if pred else self.memory.bank_id)
+
+        had_problem = actual_outcome in {"incident", "rollback", "near_miss"}
+        if pred:
+            predicted_danger = pred["predicted_verdict"] in {"BLOCK", "WARN"} or pred["predicted_risk"] in {"HIGH", "CRITICAL"}
+            accurate = (predicted_danger and had_problem) or (not predicted_danger and not had_problem)
+            # If FaultLine blocked a risky deploy and the engineer followed safe steps to succeed, count as prevented outage.
+            prevented_outage = pred["predicted_verdict"] == "BLOCK" and actual_outcome == "success"
+            if prevented_outage:
+                accurate = True
+        else:
+            accurate = True
+            prevented_outage = False
+
+        lesson = (
+            f"[learning-engine, outcome={actual_outcome}] "
+            f"{notes or (pred['message'] if pred else 'Post-deploy telemetry recorded')}. "
+            f"Actual p99={actual_p99_ms if actual_p99_ms is not None else 'n/a'}ms, "
+            f"error_rate={actual_error_pct if actual_error_pct is not None else 'n/a'}%. "
+            f"Prediction match={accurate}."
+        )
+        self.memory.retain(
+            lesson,
+            context="organizational learning engine comparison",
+            tags=["outcome", "learning"],
+            bank_id=target_bank,
+        )
+
+        record = {
+            "prediction_id": prediction_id,
+            "bank_id": target_bank,
+            "predicted_verdict": pred["predicted_verdict"] if pred else None,
+            "predicted_p99_ms": pred["predicted_p99_ms"] if pred else None,
+            "actual_outcome": actual_outcome,
+            "actual_p99_ms": actual_p99_ms,
+            "actual_error_pct": actual_error_pct,
+            "prediction_accurate": accurate,
+            "outage_prevented": prevented_outage,
+            "retained_lesson": lesson,
+        }
+        if pred is not None:
+            pred["actual"] = record
+        self.history.append(record)
+        return record
+
+    def analytics(self) -> dict[str, Any]:
+        """Return aggregate FaultLine 2.0 reliability and prediction accuracy metrics."""
+        total_preds = len(self.predictions)
+        blocked = sum(1 for p in self.predictions.values() if p["predicted_verdict"] == "BLOCK")
+        warned = sum(1 for p in self.predictions.values() if p["predicted_verdict"] == "WARN")
+        approved = sum(1 for p in self.predictions.values() if p["predicted_verdict"] == "APPROVE")
+        evaluated = len(self.history)
+        accurate_count = sum(1 for r in self.history if r["prediction_accurate"])
+        prevented = sum(1 for r in self.history if r["outage_prevented"])
+        accuracy_pct = round((accurate_count / evaluated) * 100) if evaluated else None
+        return {
+            "total_reviews": total_preds,
+            "verdicts": {"BLOCK": blocked, "WARN": warned, "APPROVE": approved},
+            "outcomes_recorded": evaluated,
+            "outages_prevented": prevented,
+            "prediction_accuracy_pct": accuracy_pct,
+            "recent_comparisons": self.history[-5:],
+        }

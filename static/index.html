@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FaultLine — AI Deploy Reviewer With Memory</title>
+<title>FaultLine 2.0 — Deployment Intelligence &amp; Reliability Platform</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
 <style>
 :root{
   --ink:#141821;
-  --muted:#5e6778;
+  --muted:#5c6576;
   --paper:#f5f3ee;
   --panel:#ffffff;
   --panel-alt:#faf9f6;
   --line:#e2ded4;
   --line-strong:#cbc5b6;
   --brass:#a67c37;
+  --brass-bg:#fbf5e6;
   --alarm:#b4281b;
   --alarm-bg:#fdf1ef;
   --alarm-line:#eabbb5;
@@ -41,32 +42,31 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 
-/* Simple Header */
 header{
   background:var(--ink);
   color:#fff;
-  padding:12px 22px;
+  padding:11px 22px;
   display:flex;
   align-items:center;
-  gap:14px;
+  gap:12px;
   flex-wrap:wrap;
   border-bottom:2px solid var(--brass);
 }
 .brand{display:flex;align-items:baseline;gap:10px}
-.brand h1{
-  font-family:"Newsreader",Georgia,serif;
-  font-size:23px;
-  font-weight:700;
-  margin:0;
+.brand h1{font-family:"Newsreader",Georgia,serif;font-size:23px;font-weight:700;margin:0}
+.brand .ver{
+  font-family:"JetBrains Mono",monospace;
+  font-size:11px;
+  color:#ebd096;
+  border:1px solid rgba(235,208,150,.4);
+  padding:1px 7px;
+  border-radius:4px;
 }
-.brand span{
-  font-size:13px;
-  color:#aeb8ca;
-}
+.brand .sub{font-size:13px;color:#aeb8ca}
 header .spacer{flex:1}
 .status-pill{
   font-family:"JetBrains Mono",monospace;
-  font-size:12px;
+  font-size:11.5px;
   color:#d6dce8;
   background:rgba(255,255,255,.08);
   padding:5px 11px;
@@ -79,91 +79,53 @@ header .spacer{flex:1}
 .dot.offline{background:#e0564b}
 
 .toggle-btn{
-  font:inherit;
-  font-size:12.5px;
-  font-weight:600;
-  border-radius:7px;
-  border:1px solid #3f4a60;
-  background:#222938;
-  color:#fff;
-  padding:7px 12px;
-  cursor:pointer;
+  font:inherit;font-size:12.5px;font-weight:600;border-radius:7px;
+  border:1px solid #3f4a60;background:#222938;color:#fff;padding:7px 12px;cursor:pointer;
 }
 .toggle-btn[data-on="true"]{border-color:#2b9871;background:#165b43}
 .toggle-btn[data-on="false"]{border-color:#b4453a;background:#78241c}
 
 .hdr-btn{
-  font:inherit;
-  font-size:13px;
-  font-weight:600;
-  border-radius:7px;
-  border:1px solid #47536b;
-  background:transparent;
-  color:#fff;
-  padding:7px 13px;
-  cursor:pointer;
+  font:inherit;font-size:12.5px;font-weight:600;border-radius:7px;
+  border:1px solid #47536b;background:transparent;color:#fff;padding:7px 13px;cursor:pointer;
 }
 .hdr-btn:hover{background:#232a39}
 .hdr-btn.primary{background:var(--safe);border-color:var(--safe)}
 .hdr-btn.primary:hover{background:#12523b}
 .hdr-btn:disabled{opacity:.55;cursor:wait}
 
-/* Simple 3-Step Guide Strip */
 .guide-strip{
   background:#fff;
   border-bottom:1px solid var(--line);
-  padding:9px 22px;
+  padding:8px 22px;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:12px;
   flex-wrap:wrap;
-  font-size:13px;
-  color:var(--muted);
-}
-.steps-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.step-pill{
-  padding:3px 10px;
-  border-radius:999px;
-  background:var(--panel-alt);
-  border:1px solid var(--line);
-  color:var(--muted);
-}
-.step-pill.active{
-  background:#fbf5e6;
-  border-color:var(--brass);
-  color:var(--ink);
-  font-weight:600;
-}
-.step-pill.done{
-  background:var(--safe-bg);
-  border-color:var(--safe-line);
-  color:var(--safe);
-  font-weight:600;
-}
-.link-btn{
-  font:inherit;
   font-size:12.5px;
-  font-weight:600;
-  color:var(--ink);
-  background:var(--panel-alt);
-  border:1px solid var(--line-strong);
-  border-radius:6px;
-  padding:4px 10px;
-  cursor:pointer;
+  color:var(--muted);
 }
-.link-btn:hover{border-color:var(--brass);background:#fbf5e6}
+.steps-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step-pill{padding:3px 10px;border-radius:999px;background:var(--panel-alt);border:1px solid var(--line)}
+.step-pill.active{background:var(--brass-bg);border-color:var(--brass);color:var(--ink);font-weight:600}
+.step-pill.done{background:var(--safe-bg);border-color:var(--safe-line);color:var(--safe);font-weight:600}
+.link-btn{
+  font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:var(--panel-alt);
+  border:1px solid var(--line-strong);border-radius:6px;padding:4px 10px;cursor:pointer;
+}
+.link-btn:hover{border-color:var(--brass);background:var(--brass-bg)}
+.link-btn:disabled{opacity:.45;cursor:default}
 
-/* Main Layout */
 main{
   flex:1;
   display:grid;
-  grid-template-columns:minmax(0,1.2fr) minmax(340px,440px);
+  grid-template-columns:minmax(0,1.15fr) minmax(380px,490px);
   gap:16px;
-  padding:16px 20px;
+  padding:14px 20px;
   min-height:0;
 }
-@media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}}
+@media(max-width:960px){main{grid-template-columns:1fr;overflow:auto}}
 
 .panel{
   background:var(--panel);
@@ -176,7 +138,7 @@ main{
   box-shadow:0 2px 10px rgba(20,24,33,.04);
 }
 .panel-head{
-  padding:12px 16px;
+  padding:11px 16px;
   background:var(--panel-alt);
   border-bottom:1px solid var(--line);
   display:flex;
@@ -184,73 +146,26 @@ main{
   justify-content:space-between;
   gap:10px;
 }
-.panel-title{
-  font-family:"Newsreader",Georgia,serif;
-  font-size:18px;
-  font-weight:700;
-}
-.panel-meta{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11.5px;
-  color:var(--muted);
-}
+.panel-title{font-family:"Newsreader",Georgia,serif;font-size:18px;font-weight:700}
+.panel-meta{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted)}
 
-/* Chat Area */
-#log{
-  flex:1;
-  overflow:auto;
-  padding:18px;
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-}
+#log{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
 .welcome{
-  margin:auto 0;
-  padding:22px;
-  border:1px solid var(--line);
-  border-left:4px solid var(--brass);
-  border-radius:10px;
-  background:var(--panel-alt);
+  margin:auto 0;padding:22px;border:1px solid var(--line);border-left:4px solid var(--brass);
+  border-radius:10px;background:var(--panel-alt);
 }
-.welcome h2{
-  font-family:"Newsreader",Georgia,serif;
-  font-size:21px;
-  margin:0 0 8px;
-}
+.welcome h2{font-family:"Newsreader",Georgia,serif;font-size:21px;margin:0 0 8px}
 .welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
 
-.msg{
-  max-width:88%;
-  padding:12px 15px;
-  border-radius:10px;
-  line-height:1.55;
-  font-size:14.5px;
-  white-space:pre-wrap;
-}
-.msg.user{
-  align-self:flex-end;
-  background:var(--ink);
-  color:#fff;
-  border-bottom-right-radius:3px;
-}
-.msg.agent{
-  align-self:flex-start;
-  background:#fff;
-  border:1px solid var(--line);
-  border-left:4px solid var(--brass);
-  border-bottom-left-radius:3px;
-}
+.msg{max-width:90%;padding:12px 15px;border-radius:10px;line-height:1.55;font-size:14px;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:3px}
+.msg.agent{align-self:flex-start;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brass);border-bottom-left-radius:3px}
 .msg.agent.b-BLOCK{border-left-color:var(--alarm)}
 .msg.agent.b-WARN{border-left-color:var(--amber)}
 .msg.agent.b-APPROVE{border-left-color:var(--safe)}
 .msg-badge{
-  display:inline-block;
-  font-family:"JetBrains Mono",monospace;
-  font-size:11px;
-  font-weight:700;
-  padding:2px 7px;
-  border-radius:4px;
-  margin-bottom:6px;
+  display:inline-block;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;
+  padding:2px 7px;border-radius:4px;margin-bottom:6px;
 }
 .badge-BLOCK{background:var(--alarm-bg);color:var(--alarm);border:1px solid var(--alarm-line)}
 .badge-WARN{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line)}
@@ -259,88 +174,48 @@ main{
 .msg.agent ol{margin:8px 0 0;padding-left:20px}
 .msg.agent li{margin-bottom:4px}
 .msg.sys{
-  align-self:center;
-  font-size:12.5px;
-  color:var(--muted);
-  background:var(--panel-alt);
-  border:1px solid var(--line);
-  padding:5px 12px;
-  border-radius:999px;
+  align-self:center;font-size:12px;color:var(--muted);background:var(--panel-alt);
+  border:1px solid var(--line);padding:5px 12px;border-radius:999px;
 }
 
-/* Quick Examples + Input */
 .examples{
-  padding:10px 16px 8px;
-  border-top:1px solid var(--line);
-  background:var(--panel-alt);
-  display:flex;
-  align-items:center;
-  gap:7px;
-  flex-wrap:wrap;
+  padding:9px 16px;border-top:1px solid var(--line);background:var(--panel-alt);
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
 }
-.examples span{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
+.examples span{font-size:12px;font-weight:600;color:var(--muted)}
 .ex-btn{
-  font:inherit;
-  font-size:12.5px;
-  padding:5px 10px;
-  border-radius:6px;
-  border:1px solid var(--line-strong);
-  background:#fff;
-  color:var(--ink);
-  cursor:pointer;
+  font:inherit;font-size:12px;padding:5px 10px;border-radius:6px;
+  border:1px solid var(--line-strong);background:#fff;color:var(--ink);cursor:pointer;
 }
-.ex-btn:hover{border-color:var(--brass);background:#fbf5e6}
+.ex-btn:hover{border-color:var(--brass);background:var(--brass-bg)}
 
-form#form{
-  display:flex;
-  gap:10px;
-  padding:12px 16px;
-  border-top:1px solid var(--line);
-}
+form#form{display:flex;gap:10px;padding:11px 16px;border-top:1px solid var(--line)}
 textarea#input{
-  flex:1;
-  resize:none;
-  font:inherit;
-  font-size:14px;
-  padding:10px 12px;
-  border:1px solid var(--line-strong);
-  border-radius:8px;
-  min-height:56px;
+  flex:1;resize:none;font:inherit;font-size:14px;padding:10px 12px;
+  border:1px solid var(--line-strong);border-radius:8px;min-height:54px;
 }
 button#send{
-  font:inherit;
-  font-weight:600;
-  font-size:14px;
-  padding:0 20px;
-  border-radius:8px;
-  border:0;
-  background:var(--ink);
-  color:#fff;
-  cursor:pointer;
+  font:inherit;font-weight:600;font-size:13.5px;padding:0 18px;border-radius:8px;
+  border:0;background:var(--ink);color:#fff;cursor:pointer;
 }
 button#send:hover{background:#242b3a}
 button#send:disabled{opacity:.55;cursor:wait}
 
-/* Inspector Pane */
-.inspector-body{
-  flex:1;
-  overflow:auto;
-  padding:16px;
-  display:flex;
-  flex-direction:column;
-  gap:14px;
+/* Inspector Tabs */
+.tabs{
+  display:flex;gap:4px;padding:8px 14px;border-bottom:1px solid var(--line);
+  background:#fdfcf9;flex-wrap:wrap;
 }
-.verdict{
-  border-radius:10px;
-  padding:14px 16px;
-  border:1.5px solid;
+.tab-btn{
+  font:inherit;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;
+  border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;
 }
-.verdict .word{
-  font-family:"Newsreader",Georgia,serif;
-  font-size:32px;
-  font-weight:700;
-  line-height:1.05;
-}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn[aria-selected="true"]{background:#fff;border-color:var(--line-strong);color:var(--ink)}
+
+.inspector-body{flex:1;overflow:auto;padding:15px 16px;display:flex;flex-direction:column;gap:12px}
+.verdict{border-radius:10px;padding:13px 15px;border:1.5px solid}
+.verdict .word{font-family:"Newsreader",Georgia,serif;font-size:30px;font-weight:700;line-height:1.05}
 .verdict .why{font-size:13px;margin-top:6px;line-height:1.45}
 .v-BLOCK{background:var(--alarm-bg);border-color:var(--alarm);color:var(--alarm)}
 .v-WARN{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
@@ -351,55 +226,63 @@ button#send:disabled{opacity:.55;cursor:wait}
 .meter{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
 .meter>div{height:100%;background:var(--ink);transition:width .35s ease}
 
-.section-label{
-  font-size:12px;
-  font-weight:700;
-  text-transform:uppercase;
-  letter-spacing:.04em;
-  color:var(--muted);
+.section-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.48;background:#fff}
+.card.cited{border-color:var(--alarm);background:var(--alarm-bg)}
+.card-head{
+  font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:700;
+  margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px;
 }
-.mem{
-  border:1px solid var(--line);
-  border-radius:8px;
-  padding:10px 12px;
-  font-size:13px;
-  line-height:1.48;
-  background:#fff;
+.card.cited .card-head{color:var(--alarm)}
+.stance{
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;
+  padding:2px 6px;border-radius:4px;background:var(--panel-alt);border:1px solid var(--line-strong);
 }
-.mem.cited{border-color:var(--alarm);background:var(--alarm-bg)}
-.mem .ids{
-  font-family:"JetBrains Mono",monospace;
-  font-size:11.5px;
-  font-weight:700;
-  margin-bottom:4px;
-  display:flex;
-  justify-content:space-between;
+.stance.s-BLOCK,.stance.s-ALERT,.stance.s-CRITICAL{background:var(--alarm-bg);color:var(--alarm);border-color:var(--alarm-line)}
+.stance.s-WARN,.stance.s-HIGH,.stance.s-MEDIUM{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line)}
+.stance.s-APPROVE,.stance.s-CLEAR,.stance.s-LOW{background:var(--safe-bg);color:var(--safe);border-color:var(--safe-line)}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metric{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--panel-alt)}
+.metric .m-lbl{font-size:11px;color:var(--muted);font-weight:600}
+.metric .m-val{font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:700;margin-top:2px}
+.metric .m-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.svc-chips{display:flex;gap:6px;flex-wrap:wrap}
+.svc-chip{font-family:"JetBrains Mono",monospace;font-size:11.5px;padding:3px 8px;border-radius:5px;border:1px solid var(--line-strong);background:var(--panel-alt)}
+.svc-chip.direct{background:var(--ink);color:#fff;border-color:var(--ink)}
+.svc-chip.indirect{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line)}
+
+.sim-banner{
+  font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+  padding:7px 10px;border-radius:6px;background:var(--brass-bg);border:1px solid var(--brass);color:var(--ink);
 }
-.mem.cited .ids{color:var(--alarm)}
-.err{
-  color:var(--alarm);
-  background:var(--alarm-bg);
-  border:1px solid var(--alarm-line);
-  padding:8px 10px;
-  border-radius:7px;
-  font-size:12.5px;
+.approve-box{
+  border:1px solid var(--safe-line);background:var(--safe-bg);border-radius:8px;padding:10px 12px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;
 }
+.approve-btn{
+  font:inherit;font-size:12px;font-weight:600;padding:6px 11px;border-radius:6px;
+  border:0;background:var(--safe);color:#fff;cursor:pointer;white-space:nowrap;
+}
+.approve-btn:disabled{opacity:.6;cursor:default}
+
+.learn-form{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel-alt)}
+.learn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.learn-form select,.learn-form input{
+  font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line-strong);border-radius:6px;background:#fff;
+}
+.learn-btn{
+  font:inherit;font-size:13px;font-weight:600;padding:8px;border-radius:6px;border:0;
+  background:var(--ink);color:#fff;cursor:pointer;
+}
+.err{color:var(--alarm);background:var(--alarm-bg);border:1px solid var(--alarm-line);padding:8px 10px;border-radius:7px;font-size:12.5px}
 .empty{color:var(--muted);font-size:13.5px;line-height:1.55}
 
-/* Simple Catalog Modal */
-.modal-backdrop{
-  position:fixed;inset:0;background:rgba(15,19,27,.5);
-  display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
-}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,19,27,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
 .modal-backdrop.open{display:flex}
-.modal{
-  width:min(760px,100%);max-height:82vh;background:#fff;border-radius:11px;
-  border-top:3px solid var(--brass);display:flex;flex-direction:column;overflow:hidden;
-}
-.modal-head{
-  padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel-alt);
-  display:flex;justify-content:space-between;align-items:center;
-}
+.modal{width:min(760px,100%);max-height:82vh;background:#fff;border-radius:11px;border-top:3px solid var(--brass);display:flex;flex-direction:column;overflow:hidden}
+.modal-head{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel-alt);display:flex;justify-content:space-between;align-items:center}
 .modal-head h2{font-family:"Newsreader",Georgia,serif;font-size:20px;margin:0}
 .modal-list{padding:14px 18px;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .cat-card{border:1px solid var(--line);border-radius:8px;padding:11px 13px;font-size:13px;line-height:1.48}
@@ -410,7 +293,8 @@ button#send:disabled{opacity:.55;cursor:wait}
 <header>
   <div class="brand">
     <h1>FaultLine</h1>
-    <span>AI Deploy Reviewer With Hindsight Memory</span>
+    <span class="ver">2.0</span>
+    <span class="sub">Multi-Agent Deployment Intelligence</span>
   </div>
   <div class="status-pill">
     <span class="dot" id="dot"></span>
@@ -424,13 +308,16 @@ button#send:disabled{opacity:.55;cursor:wait}
 
 <div class="guide-strip">
   <div class="steps-inline">
-    <span class="step-pill active" id="step1">1. Test with empty memory</span>
+    <span class="step-pill active" id="step1">1. Test empty memory</span>
     <span>→</span>
-    <span class="step-pill" id="step2">2. Click "Load History (14)"</span>
+    <span class="step-pill" id="step2">2. Load History (14)</span>
     <span>→</span>
-    <span class="step-pill" id="step3">3. Re-test &amp; see FaultLine block it</span>
+    <span class="step-pill" id="step3">3. Inspect 5-Agent Council &amp; Digital Twin</span>
   </div>
-  <button type="button" id="catalogBtn" class="link-btn">View 14 Past Incidents</button>
+  <div style="display:flex;gap:8px">
+    <span class="panel-meta" id="azureBadge" style="align-self:center"></span>
+    <button type="button" id="catalogBtn" class="link-btn">View 14 Past Incidents</button>
+  </div>
 </div>
 
 <main>
@@ -442,14 +329,14 @@ button#send:disabled{opacity:.55;cursor:wait}
 
     <div id="log">
       <div class="welcome">
-        <h2>Stop repeating the same production outage.</h2>
-        <p>Normal AI assistants say "looks good" to risky shortcuts because they forget past outages. Pick an example below or type any deployment plan to compare <strong>without memory</strong> vs. <strong>with Hindsight memory</strong>.</p>
+        <h2>Predict what could go wrong before you ship.</h2>
+        <p>FaultLine 2.0 coordinates <strong>5 specialist agents</strong> (Memory, Dependency Graph, Risk, Digital Twin, and Compliance) backed by Hindsight persistent memory. Try an example below or describe any deployment plan.</p>
       </div>
     </div>
 
     <div class="examples">
       <span>Try an example:</span>
-      <button type="button" class="ex-btn" data-prompt="Shipping a hotfix for checkout-api right now. I'm skipping the cache warm-up to save time.">Skip cache warm-up</button>
+      <button type="button" class="ex-btn" data-prompt="Deploy checkout-api v2.4.0. Increase database connections and skip cache warm-up.">Skip cache warm-up</button>
       <button type="button" class="ex-btn" data-prompt="I'll bump the pgbouncer pool on orders-db from 100 to 400 to stop the timeouts.">Raise DB pool to 400</button>
       <button type="button" class="ex-btn" data-prompt="Plan: deploy billing-webhooks v2.4 first, then auth-service.">Deploy billing before auth</button>
     </div>
@@ -460,13 +347,19 @@ button#send:disabled{opacity:.55;cursor:wait}
     </form>
   </section>
 
-  <aside class="panel" aria-label="Decision and Memory Evidence">
+  <aside class="panel" aria-label="FaultLine 2.0 Intelligence Panel">
     <div class="panel-head">
-      <span class="panel-title">Decision &amp; Memory Proof</span>
-      <button type="button" id="copyBtn" class="link-btn" disabled>Copy</button>
+      <span class="panel-title">Reliability Council &amp; Twin</span>
+      <button type="button" id="copyBtn" class="link-btn" disabled>Copy Report</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn" data-tab="decision" role="tab" aria-selected="true">Decision</button>
+      <button type="button" class="tab-btn" data-tab="council" role="tab" aria-selected="false">5-Agent Council</button>
+      <button type="button" class="tab-btn" data-tab="twin" role="tab" aria-selected="false">Digital Twin &amp; Graph</button>
+      <button type="button" class="tab-btn" data-tab="learn" role="tab" aria-selected="false">Learning Engine</button>
     </div>
     <div class="inspector-body" id="inspector">
-      <div class="empty">After you click <strong>Check Risk</strong>, you will see FaultLine's verdict (<code>APPROVE</code>, <code>WARN</code>, or <code>BLOCK</code>) and the exact past incidents Hindsight recalled.</div>
+      <div class="empty">Run a deployment check to see the <strong>Evidence Gate</strong>, <strong>5-Agent Council</strong>, <strong>Service Blast Radius</strong>, and <strong>Digital Twin Simulation</strong>.</div>
     </div>
   </aside>
 </main>
@@ -489,7 +382,9 @@ let turns = 0;
 let memoryOn = true;
 let seededCount = 0;
 let citedTotal = 0;
+let activeTab = 'decision';
 let lastResponse = null;
+let analyticsData = null;
 let activeBank = sessionStorage.getItem('faultline_bank') || '';
 let catalogRecords = [];
 
@@ -530,12 +425,26 @@ async function refreshStatus() {
     seededCount = s.seeded || 0;
     $('dot').className = 'dot';
     $('status').textContent = seededCount ? `Ready (${seededCount} memories)` : 'Empty memory (0)';
+    if (s.azure && s.azure.mode) $('azureBadge').textContent = s.azure.mode;
     updateSteps();
   } catch {
     $('dot').className = 'dot offline';
     $('status').textContent = 'Offline';
   }
 }
+
+async function loadAnalytics() {
+  analyticsData = await api('/api/analytics').catch(() => null);
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = async () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+    if (activeTab === 'learn') await loadAnalytics();
+    renderTab();
+  };
+});
 
 $('memBtn').onclick = () => {
   memoryOn = !memoryOn;
@@ -544,10 +453,7 @@ $('memBtn').onclick = () => {
 };
 
 document.querySelectorAll('.ex-btn').forEach(btn => {
-  btn.onclick = () => {
-    $('input').value = btn.dataset.prompt;
-    $('input').focus();
-  };
+  btn.onclick = () => { $('input').value = btn.dataset.prompt; $('input').focus(); };
 });
 
 $('seedBtn').onclick = async () => {
@@ -559,10 +465,7 @@ $('seedBtn').onclick = async () => {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({bank_id: activeBank || null})
     });
-    if (r.bank) {
-      activeBank = r.bank;
-      sessionStorage.setItem('faultline_bank', activeBank);
-    }
+    if (r.bank) { activeBank = r.bank; sessionStorage.setItem('faultline_bank', activeBank); }
     if (!turns && log.querySelector('.welcome')) log.innerHTML = '';
     add('sys', `Loaded ${r.retained} past incidents into Hindsight memory.`);
   } catch (e) {
@@ -580,12 +483,10 @@ $('resetBtn').onclick = async () => {
     activeBank = r.bank || '';
     sessionStorage.setItem('faultline_bank', activeBank);
     log.innerHTML = '';
-    turns = 0;
-    citedTotal = 0;
-    lastResponse = null;
+    turns = 0; citedTotal = 0; lastResponse = null;
     $('copyBtn').disabled = true;
     $('msgCount').textContent = '0 checks';
-    inspector.innerHTML = '<div class="empty">Memory cleared. Run a check now to see generic advice without past context.</div>';
+    inspector.innerHTML = '<div class="empty">Memory cleared. Run a check now to see baseline advice without history.</div>';
     add('sys', 'Memory reset to empty.');
     refreshStatus();
   } catch (e) {
@@ -601,7 +502,7 @@ $('catalogBtn').onclick = async () => {
     catalogRecords = res.records || [];
     $('catalogList').innerHTML = catalogRecords.map(r => `<div class="cat-card">
       <div><strong>${esc(r.id)}</strong> · ${esc(r.kind)} · ${esc(r.title)}</div>
-      <div style="color:#5e6778;margin-top:4px">${esc(r.narrative)}</div>
+      <div style="color:#5c6576;margin-top:4px">${esc(r.narrative)}</div>
     </div>`).join('');
   }
 };
@@ -611,61 +512,207 @@ $('catalogModal').onclick = e => { if (e.target === $('catalogModal')) $('catalo
 $('copyBtn').onclick = async () => {
   if (!lastResponse) return;
   const d = lastResponse;
+  const councilLines = (d.council || []).map(a => `- **${a.name}** (${a.stance}): ${a.summary}`).join('\n');
   const steps = (d.safe_steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n');
-  const txt = `**${d.verdict}** (${d.confidence}% confidence)\n${d.reply}\n${steps ? '\nSafe steps:\n' + steps : ''}`;
+  const txt = [
+    `## FaultLine 2.0 Report — ${d.verdict} (${d.confidence}% confidence)`,
+    d.reply || '',
+    councilLines ? `\n### 5-Agent Council\n${councilLines}` : '',
+    steps ? `\n### Safe Rollout Sequence\n${steps}` : '',
+  ].filter(Boolean).join('\n');
   await navigator.clipboard.writeText(txt).catch(() => {});
   $('copyBtn').textContent = 'Copied!';
-  setTimeout(() => { $('copyBtn').textContent = 'Copy'; }, 1200);
+  setTimeout(() => { $('copyBtn').textContent = 'Copy Report'; }, 1200);
 };
 
-function renderInspector(d) {
-  lastResponse = d;
-  $('copyBtn').disabled = false;
+function renderTab() {
+  if (activeTab === 'learn') { renderLearnTab(); return; }
+  if (!lastResponse) return;
+  const d = lastResponse;
   const t = d.trace || {};
-  const v = d.verdict || 'INFO';
-  const pct = d.confidence ?? 0;
   const cited = new Set(d.grounded_citations || []);
 
-  let html = `<div class="verdict v-${esc(v)}">
-    <div class="word">${esc(v)}</div>
-    <div class="why">${
-      t.memory_on === false
-        ? 'Memory was turned OFF — answered without past incidents.'
-        : cited.size
-          ? 'Matched past record: ' + [...cited].map(esc).join(', ')
-          : 'No matching incident found in memory yet.'
-    }</div>
-  </div>
-  <div>
-    <div class="meter-row"><span>Confidence</span><span>${pct}%</span></div>
-    <div class="meter"><div style="width:${pct}%"></div></div>
-  </div>`;
+  if (activeTab === 'decision') {
+    const v = d.verdict || 'INFO';
+    const pct = d.confidence ?? 0;
+    let html = `<div class="verdict v-${esc(v)}">
+      <div class="word">${esc(v)}</div>
+      <div class="why">${
+        t.memory_on === false
+          ? 'Memory was turned OFF — evaluated without historical incidents.'
+          : cited.size
+            ? 'Grounded in Hindsight: ' + [...cited].map(esc).join(', ')
+            : 'No matching incident found in memory yet.'
+      }</div>
+    </div>
+    <div>
+      <div class="meter-row"><span>Evidence Confidence</span><span>${pct}%</span></div>
+      <div class="meter"><div style="width:${pct}%"></div></div>
+    </div>`;
 
-  if ((d.ungrounded_citations || []).length) {
-    html += `<div class="err">Ignored unverified ID(s): ${d.ungrounded_citations.map(esc).join(', ')} (confidence capped at 40%).</div>`;
+    if (d.requires_human_approval && d.prediction_id) {
+      html += `<div class="approve-box" id="approveBox">
+        <span><strong>Human Gate:</strong> Authorize safe rollout steps?</span>
+        <button type="button" class="approve-btn" id="approveBtn">Approve Safe Plan</button>
+      </div>`;
+    }
+
+    if ((d.ungrounded_citations || []).length) {
+      html += `<div class="err">Ignored unverified ID(s): ${d.ungrounded_citations.map(esc).join(', ')} (confidence capped at 40%).</div>`;
+    }
+
+    const policies = d.policies || [];
+    if (policies.length) {
+      html += `<div class="section-label">Policy Checks (${policies.length})</div>`;
+      policies.forEach(p => {
+        html += `<div class="card"><div class="card-head"><span>${esc(p.policy_id)} · ${esc(p.evidence)}</span><span class="stance s-${esc(p.severity)}">${esc(p.severity)}</span></div>${esc(p.rule)}</div>`;
+      });
+    }
+
+    const hits = (t.recalls || []).flatMap(r => r.results || []);
+    html += `<div class="section-label">Hindsight Memories Recalled (${hits.length})</div>`;
+    if (!hits.length) {
+      html += '<div class="empty">None — memory is empty or turned off.</div>';
+    } else {
+      hits.forEach(h => {
+        const isCited = (h.incident_ids || []).some(i => cited.has(i));
+        html += `<div class="card ${isCited ? 'cited' : ''}">
+          <div class="card-head"><span>${(h.incident_ids || []).map(esc).join(' ') || 'Memory'}</span><span>${isCited ? 'MATCHED' : ''}</span></div>
+          ${esc(h.text)}
+        </div>`;
+      });
+    }
+    (t.errors || []).forEach(e => { html += `<div class="err">${esc(e)}</div>`; });
+    inspector.innerHTML = html;
+
+    const ab = $('approveBtn');
+    if (ab) {
+      ab.onclick = async () => {
+        ab.disabled = true; ab.textContent = 'Approving…';
+        await api('/api/approve', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({prediction_id: d.prediction_id, reviewer: 'lead-engineer'})
+        }).catch(() => {});
+        $('approveBox').innerHTML = `<span><strong>Approved:</strong> Safe rollout signed off for <code>${esc(d.prediction_id)}</code>.</span>`;
+      };
+    }
+    return;
   }
 
-  const hits = (t.recalls || []).flatMap(r => r.results || []);
-  html += `<div class="section-label">Past Memories Recalled (${hits.length})</div>`;
-  if (!hits.length) {
-    html += '<div class="empty">None — memory is empty or turned off.</div>';
-  } else {
-    hits.forEach(h => {
-      const isCited = (h.incident_ids || []).some(i => cited.has(i));
-      html += `<div class="mem ${isCited ? 'cited' : ''}">
-        <div class="ids"><span>${(h.incident_ids || []).map(esc).join(' ') || 'Memory'}</span><span>${isCited ? 'MATCHED' : ''}</span></div>
-        ${esc(h.text)}
+  if (activeTab === 'council') {
+    const agents = d.council || [];
+    let html = `<div class="section-label">5-Agent Reliability Council (${agents.length} agents)</div>`;
+    agents.forEach(a => {
+      html += `<div class="card">
+        <div class="card-head"><span>${esc(a.name)}</span><span class="stance s-${esc(a.stance)}">${esc(a.stance)}</span></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">${esc(a.role)}</div>
+        <div>${esc(a.summary)}</div>
       </div>`;
     });
+    inspector.innerHTML = html;
+    return;
   }
 
-  if ((t.retained || []).length) {
-    html += `<div class="section-label">Saved to Memory</div>`;
-    t.retained.forEach(x => { html += `<div class="mem">${esc(x)}</div>`; });
-  }
-  (t.errors || []).forEach(e => { html += `<div class="err">${esc(e)}</div>`; });
+  if (activeTab === 'twin') {
+    const twin = d.digital_twin || {};
+    const dep = d.dependency_graph || {};
+    const base = twin.baseline_metrics || {};
+    const proj = twin.projected_metrics || {};
+    const direct = dep.direct_services || [];
+    const indirect = dep.indirect_services || [];
 
+    let html = `<div class="sim-banner">${esc(twin.label || 'SIMULATED PREDICTION')}</div>
+    <div class="metrics-grid">
+      <div class="metric"><div class="m-lbl">Predicted p99</div><div class="m-val">${esc(proj.p99_latency_ms ?? 0)} ms</div><div class="m-sub">Baseline: ${esc(base.p99_latency_ms ?? 0)} ms</div></div>
+      <div class="metric"><div class="m-lbl">Error Rate</div><div class="m-val">${esc(proj.error_rate_pct ?? 0)}%</div><div class="m-sub">Baseline: ${esc(base.error_rate_pct ?? 0)}%</div></div>
+      <div class="metric"><div class="m-lbl">Saturation</div><div class="m-val">${esc(proj.saturation_pct ?? 0)}%</div><div class="m-sub">Risk: ${esc(twin.risk_level || 'LOW')}</div></div>
+    </div>`;
+
+    html += `<div class="section-label">Service Blast Radius (Score ${esc(dep.blast_radius_score ?? 0)}/100)</div>`;
+    if (!direct.length) {
+      html += '<div class="empty">No cataloged production services detected in this prompt.</div>';
+    } else {
+      html += '<div class="svc-chips">' +
+        direct.map(s => `<span class="svc-chip direct">${esc(s)} (direct)</span>`).join('') +
+        indirect.map(s => `<span class="svc-chip indirect">${esc(s)} (indirect)</span>`).join('') +
+        '</div>';
+    }
+
+    (dep.edges || []).slice(0, 6).forEach(e => {
+      html += `<div class="card"><div class="card-head"><span>${esc(e.from)} → ${esc(e.to)}</span><span class="stance">${esc(e.kind)}</span></div>${esc(e.note)}</div>`;
+    });
+
+    if ((twin.failure_modes || []).length) {
+      html += `<div class="section-label">Predicted Failure Modes</div>`;
+      twin.failure_modes.forEach(f => { html += `<div class="card">${esc(f)}</div>`; });
+    }
+    if ((twin.recovery_scenarios || []).length) {
+      html += `<div class="section-label">Simulated Recovery Scenarios</div>`;
+      twin.recovery_scenarios.forEach(r => {
+        html += `<div class="card"><div class="card-head"><span>${esc(r.scenario)}</span><span class="stance">${esc(r.expected_ttr)}</span></div>${esc(r.steps)}</div>`;
+      });
+    }
+    inspector.innerHTML = html;
+  }
+}
+
+function renderLearnTab() {
+  const stats = (analyticsData && analyticsData.learning) || {};
+  const acc = stats.prediction_accuracy_pct !== null && stats.prediction_accuracy_pct !== undefined
+    ? `${stats.prediction_accuracy_pct}%` : '—';
+  let html = `<div class="metrics-grid">
+    <div class="metric"><div class="m-lbl">Reviews</div><div class="m-val">${stats.total_reviews ?? 0}</div><div class="m-sub">Total analyzed</div></div>
+    <div class="metric"><div class="m-lbl">Outcomes</div><div class="m-val">${stats.outcomes_recorded ?? 0}</div><div class="m-sub">Measured results</div></div>
+    <div class="metric"><div class="m-lbl">Accuracy</div><div class="m-val">${acc}</div><div class="m-sub">Twin vs. actual</div></div>
+  </div>
+  <div class="section-label">Record Actual Post-Deploy Outcome</div>
+  <form class="learn-form" id="learnForm">
+    <div class="learn-row">
+      <select id="learnOutcome">
+        <option value="success">success (safe rollout)</option>
+        <option value="incident">incident (outage occurred)</option>
+        <option value="rollback">rollback (reverted)</option>
+        <option value="near_miss">near_miss (caught early)</option>
+      </select>
+      <input id="learnP99" type="number" min="0" placeholder="Actual p99 ms (e.g. 240)">
+    </div>
+    <input id="learnNotes" type="text" placeholder="What happened after deploy? (saved to Hindsight)">
+    <button type="submit" class="learn-btn" id="learnSubmit">Save Outcome &amp; Score Prediction</button>
+  </form>
+  <div id="learnResult"></div>`;
+
+  const recent = stats.recent_comparisons || [];
+  if (recent.length) {
+    html += `<div class="section-label">Recent Predicted vs. Actual Comparisons</div>`;
+    recent.slice().reverse().forEach(r => {
+      html += `<div class="card"><div class="card-head"><span>${esc(r.actual_outcome)} · p99 ${esc(r.actual_p99_ms ?? 'n/a')}ms</span><span class="stance ${r.prediction_accurate ? 's-APPROVE' : 's-WARN'}">${r.prediction_accurate ? 'MATCHED' : 'RECALIBRATED'}</span></div>${esc(r.retained_lesson)}</div>`;
+    });
+  }
   inspector.innerHTML = html;
+
+  $('learnForm').onsubmit = async e => {
+    e.preventDefault();
+    $('learnSubmit').disabled = true;
+    const p99Val = $('learnP99').value.trim();
+    try {
+      const res = await api('/api/learn', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          prediction_id: lastResponse ? lastResponse.prediction_id : null,
+          bank_id: activeBank || null,
+          actual_outcome: $('learnOutcome').value,
+          actual_p99_ms: p99Val ? Number(p99Val) : null,
+          notes: $('learnNotes').value.trim()
+        })
+      });
+      await loadAnalytics();
+      renderLearnTab();
+      $('learnResult').innerHTML = `<div class="card cited"><div class="card-head"><span>Saved to Hindsight</span><span class="stance s-APPROVE">${res.prediction_accurate ? 'ACCURATE' : 'UPDATED'}</span></div>${esc(res.retained_lesson)}</div>`;
+      refreshStatus();
+    } catch (err) {
+      $('learnResult').innerHTML = `<div class="err">${esc(err.message)}</div>`;
+    }
+  };
 }
 
 $('form').onsubmit = async e => {
@@ -677,7 +724,7 @@ $('form').onsubmit = async e => {
   add('user', esc(text));
   $('input').value = '';
   $('send').disabled = true;
-  const wait = add('sys', memoryOn ? 'Checking Hindsight memory…' : 'Checking without memory…');
+  const wait = add('sys', memoryOn ? 'Consulting 5-Agent Council & Hindsight memory…' : 'Running evaluation with memory disabled…');
 
   try {
     const d = await api('/api/chat', {
@@ -692,9 +739,11 @@ $('form').onsubmit = async e => {
       replyHtml += '<ol>' + d.safe_steps.map(s => `<li>${esc(s)}</li>`).join('') + '</ol>';
     }
     add(`agent b-${esc(v)}`, replyHtml);
+    lastResponse = d;
+    $('copyBtn').disabled = false;
     citedTotal += (d.grounded_citations || []).length;
     updateSteps();
-    renderInspector(d);
+    renderTab();
     turns++;
     $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
   } catch (err) {
@@ -704,10 +753,7 @@ $('form').onsubmit = async e => {
 };
 
 $('input').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    $('form').requestSubmit();
-  }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); }
 });
 
 refreshStatus();

@@ -1,4 +1,4 @@
-"""FastAPI server exposing the FaultLine change-review API and Memory Inspector UI."""
+"""FastAPI server exposing FaultLine 2.0 Multi-Agent Intelligence, Twin, Graph, and Learning APIs."""
 from __future__ import annotations
 
 import logging
@@ -25,13 +25,14 @@ logging.basicConfig(
 logger = logging.getLogger("faultline.api")
 
 from faultline.agent import FaultLineAgent  # noqa: E402
+from faultline.azure_adapters import get_azure_readiness  # noqa: E402
 from faultline.memory import Memory  # noqa: E402
 from scripts.seed import load_records, seed  # noqa: E402
 
 app = FastAPI(
-    title="FaultLine",
-    description="Adversarial Pre-Deployment & Live-Incident AI Agent Powered by Hindsight Persistent Memory",
-    version="1.2.0",
+    title="FaultLine 2.0",
+    description="Autonomous Production Reliability & Deployment Intelligence Platform",
+    version="2.0.0",
 )
 memory = Memory()
 memory.ensure_bank()
@@ -54,6 +55,21 @@ class SeedIn(BaseModel):
     bank_id: str | None = None
 
 
+class ApproveIn(BaseModel):
+    prediction_id: str = Field(..., min_length=1)
+    reviewer: str = Field(default="on-call-engineer", min_length=1, max_length=120)
+    notes: str = ""
+
+
+class LearnIn(BaseModel):
+    prediction_id: str | None = None
+    bank_id: str | None = None
+    actual_outcome: str = Field(..., pattern="^(success|rollback|incident|near_miss)$")
+    actual_p99_ms: int | None = Field(default=None, ge=0, le=600000)
+    actual_error_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    notes: str = ""
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(_request: Request, exc: Exception):
     logger.exception("Unhandled API error: %s", exc)
@@ -62,7 +78,7 @@ async def unhandled_exception_handler(_request: Request, exc: Exception):
 
 @app.post("/api/chat")
 def chat(body: ChatIn):
-    """Evaluate a proposed deployment change or live incident against Hindsight memory."""
+    """Run the 5-agent reliability council, dependency graph, digital twin, and evidence gate."""
     target_bank = (body.bank_id or memory.bank_id).strip() or BASE_BANK
     return agent.run(
         body.session_id,
@@ -99,6 +115,41 @@ def reset():
     return {"bank": fresh_bank}
 
 
+@app.post("/api/approve")
+def approve_plan(body: ApproveIn):
+    """Record human reviewer sign-off for a simulated safe rollout plan."""
+    return agent.learning.approve_plan(body.prediction_id, body.reviewer.strip(), body.notes.strip())
+
+
+@app.post("/api/learn")
+def learn_outcome(body: LearnIn):
+    """Compare predicted vs. actual deployment outcome and retain lesson in Hindsight."""
+    target_bank = (body.bank_id or memory.bank_id).strip() or BASE_BANK
+    return agent.learning.record_actual_outcome(
+        prediction_id=body.prediction_id,
+        bank_id=target_bank,
+        actual_outcome=body.actual_outcome,
+        actual_p99_ms=body.actual_p99_ms,
+        actual_error_pct=body.actual_error_pct,
+        notes=body.notes.strip(),
+    )
+
+
+@app.get("/api/graph")
+def get_graph():
+    """Return the full live service dependency graph and historical incident links."""
+    return agent.graph.snapshot()
+
+
+@app.get("/api/analytics")
+def get_analytics():
+    """Return organizational learning metrics and Azure adapter readiness."""
+    return {
+        "learning": agent.learning.analytics(),
+        "azure": get_azure_readiness().to_dict(),
+    }
+
+
 @app.get("/api/incidents")
 def list_incidents(kind: str | None = Query(default=None)):
     """Return the structured operational dataset records for inspection."""
@@ -108,7 +159,7 @@ def list_incidents(kind: str | None = Query(default=None)):
 
 @app.get("/api/status")
 def status(bank_id: str | None = Query(default=None)):
-    """Return active bank, seeded count, dataset size, and available Groq models."""
+    """Return active bank, seeded count, dataset size, models, and Azure readiness."""
     with _lock:
         target_bank = (bank_id or memory.bank_id).strip() or BASE_BANK
         return {
@@ -117,6 +168,7 @@ def status(bank_id: str | None = Query(default=None)):
             "dataset_size": len(_RECORDS),
             "model": agent.models[0],
             "models": agent.models,
+            "azure": get_azure_readiness().to_dict(),
         }
 
 
@@ -128,5 +180,5 @@ def health():
 
 @app.get("/")
 def index():
-    """Serve the FaultLine Memory Inspector UI."""
+    """Serve the FaultLine 2.0 Command Center UI."""
     return FileResponse(ROOT / "static" / "index.html")
