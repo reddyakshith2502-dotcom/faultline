@@ -68,9 +68,16 @@ cp .env.example .env
 # Option A: Web Memory Inspector (http://localhost:8000)
 uvicorn app:app --reload
 
-# Option B: Band AI Desktop / Room remote agent
+# Option B: Band AI Desktop / Room remote agent (requires Band SDK)
+pip install -r requirements-band.txt
 python band_agent.py
 ```
+
+### Deploy to Vercel
+
+1. Import `reddyakshith2502-dotcom/faultline` in [Vercel](https://vercel.com/new) (or run `vercel --prod`).
+2. Add environment variables in Vercel Project Settings: `GROQ_API_KEY`, `HINDSIGHT_URL`, `HINDSIGHT_API_KEY`, and `HINDSIGHT_BANK_ID`.
+3. `vercel.json` routes all web and API traffic to `app.py` while excluding the long-running `band_agent.py` WebSocket worker.
 
 ---
 

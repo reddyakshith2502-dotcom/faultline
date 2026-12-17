@@ -3,4 +3,3 @@ groq>=0.11.0
 fastapi>=0.110
 uvicorn>=0.29
 python-dotenv>=1.0
-band-sdk>=9.0.0
