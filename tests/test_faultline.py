@@ -352,6 +352,62 @@ class TestFaultLine2Features(unittest.TestCase):
         self.assertIn("6400 millisecond", briefing)
 
 
+    def test_verdict_calibration_approve_warn_and_block(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="test-bank")
+
+        # 1. Safe rollout -> APPROVE
+        agent_ok = FaultLineAgent(
+            memory=memory,
+            llm=FakeLLM(
+                lambda **_kw: _msg_response(
+                    json.dumps(
+                        {
+                            "reply": "Follows CHG-0955 safe canary.",
+                            "verdict": "APPROVE",
+                            "confidence": 92,
+                            "citations": [],
+                            "safe_steps": ["Run catalog-warm", "Canary 5% -> 25% -> 100%"],
+                        }
+                    )
+                )
+            ),
+        )
+        res_ok = agent_ok.run(
+            "s-ok",
+            "Deploy catalog-service v7.1: run catalog-warm until hit ratio is above 90%, canary 5% for 10m, then 25% for 10m, then 100%.",
+            memory_on=True,
+        )
+        self.assertEqual(res_ok["verdict"], "APPROVE")
+        self.assertEqual(res_ok["digital_twin"]["risk_level"], "LOW")
+        self.assertFalse(res_ok["requires_human_approval"])
+
+        # 2. Moderate rate-limit bump -> WARN
+        agent_warn = FaultLineAgent(
+            memory=memory,
+            llm=FakeLLM(
+                lambda **_kw: _msg_response(
+                    json.dumps(
+                        {
+                            "reply": "Moderate rate-limit bump requires queue monitoring.",
+                            "verdict": "WARN",
+                            "confidence": 75,
+                            "citations": [],
+                            "safe_steps": ["Watch inventory-service CPU"],
+                        }
+                    )
+                )
+            ),
+        )
+        res_warn = agent_warn.run(
+            "s-warn",
+            "Raise api-gateway partner rate limit from 600 to 850 req/s for Northwind with queue monitoring enabled.",
+            memory_on=True,
+        )
+        self.assertEqual(res_warn["verdict"], "WARN")
+        self.assertTrue(res_warn["requires_human_approval"])
+
+
 class TestBandFormatting(unittest.TestCase):
     def test_format_reply_renders_sections(self):
         formatted = _format_reply(

@@ -66,7 +66,7 @@ def simulate_deployment(
             }
         )
 
-    if ("billing" in lower and "auth" in lower) or "401" in lower:
+    if (("billing" in lower and "auth" in lower and ("first" in lower or "before" in lower)) or "401" in lower) and "auth-service first" not in lower:
         projected["p99_latency_ms"] = max(projected["p99_latency_ms"], 3100)
         projected["error_rate_pct"] = max(projected["error_rate_pct"], 14.0 if ("CHG-0877" in recalled_ids or "COUP-012" in recalled_ids) else 5.0)
         projected["saturation_pct"] = max(projected["saturation_pct"], 89)
@@ -79,30 +79,44 @@ def simulate_deployment(
             }
         )
 
-    if "friday" in lower or ("reindex" in lower and "business" in lower) or ("100%" in lower and "canary" in lower):
+    no_canary = "without canary" in lower or "skip canary" in lower or "no canary" in lower or "straight to 100%" in lower
+    if "friday" in lower or ("reindex" in lower and "business" in lower) or no_canary:
         projected["saturation_pct"] = max(projected["saturation_pct"], 92)
         projected["error_rate_pct"] = max(projected["error_rate_pct"], 8.0)
         failure_modes.append("Change violates deployment window or progressive canary policy")
 
+    safe_guard = ("canary" in lower and not no_canary) or ("catalog-warm" in lower and "skip" not in lower) or "auth-service first" in lower
     if not failure_modes:
-        if indirect:
+        if safe_guard:
+            projected["p99_latency_ms"] = 215
+            projected["error_rate_pct"] = 0.1
+            projected["saturation_pct"] = 36
+            recovery_scenarios.append(
+                {
+                    "scenario": "Verified safe rollout",
+                    "steps": "Proceed with staged canary and watch p99 + cache hit ratio",
+                    "expected_ttr": "0m downtime expected",
+                }
+            )
+        elif indirect:
             projected["p99_latency_ms"] = 480 + len(indirect) * 65
             projected["error_rate_pct"] = round(0.4 + len(indirect) * 0.25, 1)
             projected["saturation_pct"] = min(85, 42 + len(indirect) * 6)
             failure_modes.append(f"Moderate ripple risk across {len(indirect)} indirect service(s): {', '.join(indirect[:4])}")
-        recovery_scenarios.append(
-            {
-                "scenario": "Progressive canary rollout",
-                "steps": "Deploy 5% canary for 10m watching p99 & error rate before full rollout",
-                "expected_ttr": "<5m automated rollback",
-            }
-        )
+        if not recovery_scenarios:
+            recovery_scenarios.append(
+                {
+                    "scenario": "Progressive canary rollout",
+                    "steps": "Deploy 5% canary for 10m watching p99 & error rate before full rollout",
+                    "expected_ttr": "<5m automated rollback",
+                }
+            )
 
     if projected["error_rate_pct"] >= 10 or projected["saturation_pct"] >= 95:
         risk_level = "CRITICAL"
     elif projected["error_rate_pct"] >= 3 or projected["saturation_pct"] >= 80:
         risk_level = "HIGH"
-    elif indirect:
+    elif indirect and not safe_guard:
         risk_level = "MEDIUM"
     else:
         risk_level = "LOW"

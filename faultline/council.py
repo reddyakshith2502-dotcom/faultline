@@ -57,7 +57,8 @@ def evaluate_policies(
             }
         )
 
-    if ("100%" in lower and "canary" in lower) or ("reindex" in lower and "business" in lower):
+    no_canary = "without canary" in lower or "skip canary" in lower or "no canary" in lower or "straight to 100%" in lower
+    if no_canary or ("reindex" in lower and "business" in lower):
         violations.append(
             {
                 "policy_id": "POL-CANARY-05",
@@ -78,6 +79,16 @@ def evaluate_policies(
         )
 
     return violations
+
+
+def _follows_safe_rollout(message: str) -> bool:
+    """Detect whether a proposed deploy explicitly includes pre-flight safety controls."""
+    lower = (message or "").lower()
+    has_canary = "canary" in lower and ("5%" in lower or "staged" in lower or "25%" in lower)
+    has_warm = ("catalog-warm" in lower or "warm-up" in lower or "hit ratio" in lower) and "skip" not in lower
+    has_safe_order = "auth-service first" in lower or "verify /v2/token" in lower
+    has_throttle = "off-peak" in lower and "throttle" in lower
+    return has_canary or (has_warm and "skip" not in lower) or has_safe_order or has_throttle
 
 
 def build_council_report(
@@ -137,19 +148,25 @@ def build_council_report(
 
     # 5. Compliance & Recovery Agent
     blocking_policies = [p for p in policies if p["severity"] == "BLOCK"]
+    safe_pattern = _follows_safe_rollout(message)
     comp_stance = "BLOCK" if blocking_policies else ("WARN" if policies else "APPROVE")
     recovery_steps = llm_data.get("safe_steps") or [
         s["steps"] for s in (twin.get("recovery_scenarios") or [])
     ]
     if policies:
         comp_summary = f"{len(policies)} policy check(s) triggered ({', '.join(p['policy_id'] for p in policies)})."
+    elif safe_pattern:
+        comp_summary = "Verified safe-rollout safeguards present (warm-up / canary / ordering); compliant."
     else:
-        comp_summary = "No policy violations; standard progressive canary recommended."
+        comp_summary = "No blocking policy violations; standard progressive canary recommended."
 
-    # Consolidate verdict: deterministic policies + grounded memory can escalate WARN -> BLOCK when memory is active.
+    # Consolidate verdict: escalate WARN -> BLOCK only when blocking policies + grounded evidence match;
+    # honor APPROVE when zero blocking/warning policies fire and safe-rollout safeguards are present.
     final_verdict = risk_verdict
     if memory_on and blocking_policies and grounded and final_verdict != "BLOCK":
         final_verdict = "BLOCK"
+    elif not policies and safe_pattern and final_verdict == "INFO":
+        final_verdict = "APPROVE"
 
     agents = [
         {

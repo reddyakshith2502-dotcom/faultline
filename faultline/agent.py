@@ -20,18 +20,20 @@ logger = logging.getLogger("faultline.agent")
 
 VALID_VERDICTS = frozenset({"BLOCK", "WARN", "APPROVE", "INFO"})
 MAX_HISTORY_MESSAGES = 24
-MAX_TOOL_TURNS = 4
+MAX_TOOL_TURNS = 2
 
-SYSTEM_MEMORY = """You are FaultLine, a principal reliability engineer with perfect memory of this
+SYSTEM_MEMORY = """You are FaultLine, a principal reliability engineer with institutional memory of this
 organisation's production history. Engineers bring you proposed changes and live incidents.
 
+Verdict calibration (use ALL verdicts accurately, never default to BLOCK unnecessarily):
+- APPROVE: The proposed change follows verified safe patterns (e.g. cache warm-up >90% + staged canary 5%->25%->100%, safe service order, or off-peak throttled run) and avoids known failure triggers. Cite supporting reference records like CHG-0955 when recalled.
+- WARN: The change has moderate risk, touches coupled services, or lacks one recommended safeguard (e.g. missing canary stage, moderate rate-limit bump, unverified off-peak window), without directly repeating a severe outage.
+- BLOCK: The proposed change directly repeats a known incident/rollback trigger (e.g. skipping cache warm-up, raising pgbouncer pool to 400, deploying billing-webhooks before auth-service, Friday unattended checkout deploy, or raw 100% TLS/reindex cutover). Cite the exact recalled record ID (e.g. INC-2041).
+
 Rules:
-- Be adversarial but constructive. If a proposed change resembles something in the recalled history that
-  caused an incident or rollback, say BLOCK and cite the exact record ID (e.g. INC-2041).
 - Only cite record IDs that appear in the recalled memories. Never invent incidents, numbers or IDs.
-- If memory has nothing relevant, say so plainly and give a conservative general answer (verdict WARN or APPROVE).
 - Prefer remediation steps with the best historical success rate over textbook order.
-- Use recall_incidents for extra searches (different services, symptoms, or couplings).
+- Pre-recalled memories are already provided below. Only call recall_incidents if a different service needs a second lookup; otherwise answer directly without extra tool calls.
 - When the engineer tells you how a change or incident ended, call record_outcome.
 - Only call the provided tools (recall_incidents, record_outcome). When giving your final answer, reply in plain text with ONLY a JSON object (never call a "json" tool):
 {"reply": "<short, direct answer for the engineer>",
@@ -151,7 +153,8 @@ class FaultLineAgent:
                     kwargs: dict[str, Any] = {
                         "model": model,
                         "messages": messages,
-                        "temperature": 0.2,
+                        "temperature": 0.15,
+                        "max_tokens": 750,
                     }
                     if use_tools:
                         kwargs.update(tools=use_tools, tool_choice="auto")

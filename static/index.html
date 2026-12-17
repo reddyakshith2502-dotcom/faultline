@@ -3,91 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FaultLine 2.0 — Voice &amp; Memory Reliability Commander</title>
+<title>FaultLine 2.0 — Autonomous Deployment Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#121722;
-  --muted:#5c6576;
-  --paper:#f4f2ec;
+  --ink:#0f141e;
+  --ink-2:#1c2333;
+  --muted:#5a6477;
+  --paper:#f3f1eb;
   --panel:#ffffff;
-  --panel-alt:#faf8f4;
-  --line:#e1ddd3;
-  --line-strong:#cac3b4;
-  --brass:#a87d36;
+  --panel-alt:#faf9f5;
+  --line:#e3dfd5;
+  --line-strong:#cbc5b7;
+  --brass:#a77b33;
+  --brass-bright:#d7aa58;
   --brass-bg:#fbf5e6;
   --alarm:#b4281b;
   --alarm-bg:#fdf1ef;
-  --alarm-line:#eabbb5;
-  --safe:#166549;
-  --safe-bg:#edf7f2;
-  --safe-line:#b3decb;
+  --alarm-line:#eabcb6;
+  --safe:#156649;
+  --safe-bg:#ebf7f2;
+  --safe-line:#b0dcc9;
   --amber:#9e600a;
   --amber-bg:#fdf5e6;
   --amber-line:#ebd199;
-  --info:#2c4a6e;
-  --info-bg:#eef3f8;
+  --info:#2a486b;
+  --info-bg:#edf3f8;
   --info-line:#c2d2e4;
+  --shadow:0 4px 20px rgba(15,20,30,.05),0 1px 3px rgba(15,20,30,.04);
+  --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
   font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
-  background:radial-gradient(circle at 15% 0%, rgba(168,125,54,.08), transparent 40%), var(--paper);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(167,123,51,.08), transparent 42%),
+    radial-gradient(circle at 88% 100%, rgba(21,102,73,.06), transparent 40%),
+    var(--paper);
   color:var(--ink);
   display:flex;
   flex-direction:column;
   -webkit-font-smoothing:antialiased;
 }
 
+/* Executive Masthead */
 header{
-  background:linear-gradient(180deg, #151b26 0%, #0e131b 100%);
+  background:linear-gradient(180deg, #151b27 0%, #0d1119 100%);
   color:#fff;
   padding:11px 22px;
   display:flex;
   align-items:center;
-  gap:10px;
+  gap:11px;
   flex-wrap:wrap;
   border-bottom:2px solid var(--brass);
+  box-shadow:0 4px 22px rgba(10,14,22,.16);
 }
-.brand{display:flex;align-items:baseline;gap:9px}
-.brand h1{font-family:"Newsreader",Georgia,serif;font-size:23px;font-weight:700;margin:0}
+.brand{display:flex;align-items:center;gap:10px}
+.logo-mark{
+  width:32px;height:32px;border-radius:8px;
+  background:linear-gradient(135deg, rgba(215,170,88,.24), rgba(215,170,88,.06));
+  border:1px solid rgba(215,170,88,.48);
+  display:grid;place-items:center;flex-shrink:0;
+}
+.brand-text{display:flex;align-items:baseline;gap:8px}
+.brand h1{font-family:"Newsreader",Georgia,serif;font-size:23px;font-weight:700;margin:0;letter-spacing:-.01em}
 .brand .ver{
-  font-family:"JetBrains Mono",monospace;font-size:11px;color:#ebd096;
-  border:1px solid rgba(235,208,150,.4);padding:1px 7px;border-radius:4px;
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;color:#ebd096;
+  background:rgba(215,170,88,.12);border:1px solid rgba(215,170,88,.35);
+  padding:1px 7px;border-radius:4px;
 }
-.brand .sub{font-size:12.5px;color:#aeb8ca}
+.brand .sub{font-size:12.5px;color:#a9b4c8}
 header .spacer{flex:1}
 .status-pill{
-  font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#d6dce8;
-  background:rgba(255,255,255,.08);padding:5px 11px;border-radius:999px;
-  display:inline-flex;align-items:center;gap:7px;
+  font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#dce2ee;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  padding:5px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;
 }
-.dot{width:8px;height:8px;border-radius:50%;background:#35c490}
-.dot.offline{background:#e0564b}
+.dot{width:7px;height:7px;border-radius:50%;background:#35c490;box-shadow:0 0 0 3px rgba(53,196,144,.2)}
+.dot.offline{background:#e0564b;box-shadow:0 0 0 3px rgba(224,86,75,.2)}
 
 .toggle-btn{
   font:inherit;font-size:12px;font-weight:600;border-radius:7px;
-  border:1px solid #3f4a60;background:#222938;color:#fff;padding:7px 11px;cursor:pointer;
+  border:1px solid #3d485e;background:#202736;color:#fff;padding:7px 11px;cursor:pointer;
+  transition:all .15s var(--ease);
 }
 .toggle-btn[data-on="true"]{border-color:#2b9871;background:#165b43}
 .toggle-btn[data-on="false"]{border-color:#b4453a;background:#78241c}
-.voice-toggle[data-on="true"]{border-color:#d4a756;background:#493818;color:#ffe5b0}
-.voice-toggle[data-on="false"]{border-color:#455066;background:#1f2634;color:#b8c2d4}
+.voice-toggle[data-on="true"]{border-color:#d7aa58;background:#473616;color:#ffe6b5}
+.voice-toggle[data-on="false"]{border-color:#455066;background:#1d2432;color:#b8c2d4}
 
 .hdr-btn{
   font:inherit;font-size:12.5px;font-weight:600;border-radius:7px;
-  border:1px solid #47536b;background:transparent;color:#fff;padding:7px 12px;cursor:pointer;
+  border:1px solid #455168;background:rgba(255,255,255,.04);color:#fff;padding:7px 13px;cursor:pointer;
+  transition:all .15s var(--ease);
 }
-.hdr-btn:hover{background:#232a39}
-.hdr-btn.primary{background:var(--safe);border-color:var(--safe)}
-.hdr-btn.primary:hover{background:#12523b}
+.hdr-btn:hover{background:#252d3e;border-color:#6e7b97}
+.hdr-btn.primary{
+  background:linear-gradient(180deg, #1b7958 0%, #146045 100%);
+  border-color:#27946e;box-shadow:0 2px 8px rgba(21,102,73,.3);
+}
+.hdr-btn.primary:hover{background:linear-gradient(180deg, #1f8964 0%, #186f50 100%)}
 .hdr-btn:disabled{opacity:.55;cursor:wait}
 
-.guide-strip{
-  background:#fff;border-bottom:1px solid var(--line);padding:8px 22px;
+/* Telemetry Strip */
+.telemetry-bar{
+  background:rgba(255,255,255,.8);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:8px 22px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   font-size:12.5px;color:var(--muted);
 }
@@ -95,41 +119,67 @@ header .spacer{flex:1}
 .step-pill{padding:3px 10px;border-radius:999px;background:var(--panel-alt);border:1px solid var(--line)}
 .step-pill.active{background:var(--brass-bg);border-color:var(--brass);color:var(--ink);font-weight:600}
 .step-pill.done{background:var(--safe-bg);border-color:var(--safe-line);color:var(--safe);font-weight:600}
+.kpis{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;font-size:11.5px}
+.kpi{padding:2px 8px;border-radius:5px;background:var(--panel-alt);border:1px solid var(--line)}
+.kpi strong{color:var(--ink)}
+.kpi.k-app strong{color:var(--safe)}
+.kpi.k-wrn strong{color:var(--amber)}
+.kpi.k-blk strong{color:var(--alarm)}
+
 .link-btn{
-  font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:var(--panel-alt);
+  font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:var(--panel);
   border:1px solid var(--line-strong);border-radius:6px;padding:4px 10px;cursor:pointer;
+  transition:all .15s;
 }
 .link-btn:hover{border-color:var(--brass);background:var(--brass-bg)}
 .link-btn:disabled{opacity:.45;cursor:default}
 
+/* Main Split Workspace */
 main{
-  flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(380px,500px);
-  gap:16px;padding:14px 20px;min-height:0;
+  flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(390px,510px);
+  gap:16px;padding:14px 20px 18px;min-height:0;
 }
-@media(max-width:960px){main{grid-template-columns:1fr;overflow:auto}}
+@media(max-width:980px){main{grid-template-columns:1fr;overflow:auto}}
 
 .panel{
-  background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
   display:flex;flex-direction:column;min-height:0;overflow:hidden;
-  box-shadow:0 2px 12px rgba(20,24,33,.05);
+  box-shadow:var(--shadow);
 }
 .panel-head{
-  padding:11px 16px;background:var(--panel-alt);border-bottom:1px solid var(--line);
+  padding:12px 18px;
+  background:linear-gradient(180deg, #fcfbf8 0%, #f6f3eb 100%);
+  border-bottom:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
-.panel-title{font-family:"Newsreader",Georgia,serif;font-size:18px;font-weight:700}
+.panel-title{font-family:"Newsreader",Georgia,serif;font-size:18.5px;font-weight:700;letter-spacing:-.01em}
 .panel-meta{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted)}
 
-#log{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
-.welcome{
-  margin:auto 0;padding:22px;border:1px solid var(--line);border-left:4px solid var(--brass);
-  border-radius:10px;background:var(--panel-alt);
+#log{
+  flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:13px;
+  background:linear-gradient(180deg, rgba(250,249,245,.5) 0%, #ffffff 35%, #fcfbf8 100%);
 }
-.welcome h2{font-family:"Newsreader",Georgia,serif;font-size:21px;margin:0 0 8px}
-.welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+.welcome{
+  margin:auto 0;padding:24px;border:1px solid var(--line);border-top:3px solid var(--brass);
+  border-radius:11px;background:linear-gradient(180deg, #ffffff 0%, var(--panel-alt) 100%);
+}
+.welcome .eyebrow{
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--brass);margin-bottom:6px;
+}
+.welcome h2{font-family:"Newsreader",Georgia,serif;font-size:23px;margin:0 0 8px}
+.welcome p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.58}
+.verdict-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:650px){.verdict-legend{grid-template-columns:1fr}}
+.vl-item{padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;line-height:1.4}
+.vl-item strong{display:block;font-family:"JetBrains Mono",monospace;font-size:11px;margin-bottom:2px}
+.vl-item.vl-app strong{color:var(--safe)}
+.vl-item.vl-wrn strong{color:var(--amber)}
+.vl-item.vl-blk strong{color:var(--alarm)}
 
-.msg{max-width:92%;padding:12px 15px;border-radius:10px;line-height:1.55;font-size:14px;white-space:pre-wrap}
-.msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:3px}
+.msg{max-width:92%;padding:12px 16px;border-radius:11px;line-height:1.56;font-size:14px;white-space:pre-wrap;animation:rise .2s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.msg.user{align-self:flex-end;background:linear-gradient(180deg,#1a2130 0%,#10151f 100%);color:#fff;border-bottom-right-radius:3px}
 .msg.agent{align-self:flex-start;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brass);border-bottom-left-radius:3px}
 .msg.agent.b-BLOCK{border-left-color:var(--alarm)}
 .msg.agent.b-WARN{border-left-color:var(--amber)}
@@ -145,34 +195,42 @@ main{
 .msg.agent ol{margin:8px 0 0;padding-left:20px}
 .msg.agent li{margin-bottom:4px}
 .msg.sys{
-  align-self:center;font-size:12px;color:var(--muted);background:var(--panel-alt);
-  border:1px solid var(--line);padding:5px 12px;border-radius:999px;
+  align-self:center;font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted);
+  background:var(--panel-alt);border:1px solid var(--line);padding:5px 12px;border-radius:999px;
 }
 
 .compare-card{
   align-self:stretch;border:1.5px solid var(--brass);border-radius:10px;
-  padding:12px 14px;background:linear-gradient(180deg, #fffdf8 0%, #faf5e8 100%);
+  padding:12px 14px;background:linear-gradient(180deg, #fffdf8 0%, #faf4e6 100%);
 }
 .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 @media(max-width:700px){.compare-grid{grid-template-columns:1fr}}
 .compare-col{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;font-size:13px;line-height:1.45}
-.compare-col.warm{border-color:var(--alarm);background:var(--alarm-bg)}
+.compare-col.warm-BLOCK{border-color:var(--alarm);background:var(--alarm-bg)}
+.compare-col.warm-APPROVE{border-color:var(--safe);background:var(--safe-bg)}
+.compare-col.warm-WARN{border-color:var(--amber);background:var(--amber-bg)}
 
+/* Diverse Verdict Scenarios */
 .examples{
-  padding:9px 16px;border-top:1px solid var(--line);background:var(--panel-alt);
+  padding:10px 16px;border-top:1px solid var(--line);background:var(--panel-alt);
   display:flex;align-items:center;gap:7px;flex-wrap:wrap;
 }
-.examples span{font-size:12px;font-weight:600;color:var(--muted)}
+.examples span{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted)}
 .ex-btn{
-  font:inherit;font-size:12px;padding:5px 10px;border-radius:6px;
+  font:inherit;font-size:12px;font-weight:500;padding:5px 9px;border-radius:6px;
   border:1px solid var(--line-strong);background:#fff;color:var(--ink);cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;transition:all .14s;
 }
-.ex-btn:hover{border-color:var(--brass);background:var(--brass-bg)}
+.ex-btn:hover{border-color:var(--brass);background:var(--brass-bg);transform:translateY(-1px)}
+.ex-tag{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px}
+.ex-tag.t-app{background:var(--safe-bg);color:var(--safe)}
+.ex-tag.t-wrn{background:var(--amber-bg);color:var(--amber)}
+.ex-tag.t-blk{background:var(--alarm-bg);color:var(--alarm)}
 
-form#form{display:flex;gap:8px;padding:11px 16px;border-top:1px solid var(--line);align-items:stretch}
+form#form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);align-items:stretch;background:#fff}
 textarea#input{
   flex:1;resize:none;font:inherit;font-size:14px;padding:10px 12px;
-  border:1px solid var(--line-strong);border-radius:8px;min-height:54px;
+  border:1px solid var(--line-strong);border-radius:8px;min-height:56px;
 }
 .btn-col{display:flex;gap:6px}
 .mic-btn{
@@ -181,10 +239,7 @@ textarea#input{
   cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;
 }
 .mic-btn:hover{border-color:var(--brass);background:var(--brass-bg)}
-.mic-btn.recording{
-  background:var(--alarm);border-color:var(--alarm);color:#fff;
-  animation:pulse 1s infinite;
-}
+.mic-btn.recording{background:var(--alarm);border-color:var(--alarm);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(180,40,27,.45)}50%{box-shadow:0 0 0 7px rgba(180,40,27,0)}}
 .cmp-btn{
   font:inherit;font-size:12.5px;font-weight:600;padding:0 12px;border-radius:8px;
@@ -193,35 +248,39 @@ textarea#input{
 .cmp-btn:hover{background:#f3e5c2}
 .cmp-btn:disabled{opacity:.55;cursor:wait}
 button#send{
-  font:inherit;font-weight:600;font-size:13.5px;padding:0 16px;border-radius:8px;
-  border:0;background:var(--ink);color:#fff;cursor:pointer;
+  font:inherit;font-weight:600;font-size:13.5px;padding:0 18px;border-radius:8px;
+  border:0;background:linear-gradient(180deg,#1c2333 0%,#10151f 100%);color:#fff;cursor:pointer;
 }
-button#send:hover{background:#242b3a}
+button#send:hover{background:linear-gradient(180deg,#263046 0%,#171e2c 100%)}
 button#send:disabled{opacity:.55;cursor:wait}
 
-.tabs{display:flex;gap:4px;padding:8px 14px;border-bottom:1px solid var(--line);background:#fdfcf9;flex-wrap:wrap}
+/* Intelligence Console */
+.tabs{display:flex;gap:5px;padding:9px 16px;border-bottom:1px solid var(--line);background:#fdfcf9;flex-wrap:wrap}
 .tab-btn{
-  font:inherit;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;
+  font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border-radius:6px;
   border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;
 }
 .tab-btn:hover{color:var(--ink)}
-.tab-btn[aria-selected="true"]{background:#fff;border-color:var(--line-strong);color:var(--ink)}
+.tab-btn[aria-selected="true"]{background:#fff;border-color:var(--line-strong);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.04)}
 
-.inspector-body{flex:1;overflow:auto;padding:15px 16px;display:flex;flex-direction:column;gap:12px}
-.verdict{border-radius:10px;padding:13px 15px;border:1.5px solid;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.verdict .word{font-family:"Newsreader",Georgia,serif;font-size:30px;font-weight:700;line-height:1.05}
+.inspector-body{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:13px}
+.verdict{
+  border-radius:10px;padding:14px 16px;border:1.5px solid;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+}
+.verdict .word{font-family:"Newsreader",Georgia,serif;font-size:32px;font-weight:700;line-height:1.05}
 .verdict .why{font-size:13px;margin-top:6px;line-height:1.45}
 .v-BLOCK{background:var(--alarm-bg);border-color:var(--alarm);color:var(--alarm)}
 .v-WARN{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
 .v-APPROVE{background:var(--safe-bg);border-color:var(--safe);color:var(--safe)}
 .v-INFO{background:var(--info-bg);border-color:var(--info);color:var(--info)}
 
-.meter-row{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:5px}
-.meter{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
-.meter>div{height:100%;background:var(--ink);transition:width .35s ease}
+.ring-wrap{position:relative;width:62px;height:62px;flex-shrink:0;display:grid;place-items:center}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-val{position:absolute;font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:700}
 
-.section-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.48;background:#fff}
+.section-label{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:9px;padding:11px 13px;font-size:13px;line-height:1.5;background:#fff}
 .card.cited{border-color:var(--alarm);background:var(--alarm-bg)}
 .card-head{
   font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:700;
@@ -242,9 +301,7 @@ button#send:disabled{opacity:.55;cursor:wait}
 .metric .m-val{font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:700;margin-top:2px}
 .metric .m-sub{font-size:11px;color:var(--muted);margin-top:2px}
 
-.svg-graph{
-  border:1px solid var(--line);border-radius:8px;background:#fcfbf8;width:100%;height:auto;display:block;
-}
+.svg-graph{border:1px solid var(--line);border-radius:9px;background:#fcfbf8;width:100%;height:auto;display:block}
 .sim-banner{
   font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
   padding:7px 10px;border-radius:6px;background:var(--brass-bg);border:1px solid var(--brass);color:var(--ink);
@@ -266,9 +323,9 @@ button#send:disabled{opacity:.55;cursor:wait}
 .err{color:var(--alarm);background:var(--alarm-bg);border:1px solid var(--alarm-line);padding:8px 10px;border-radius:7px;font-size:12.5px}
 .empty{color:var(--muted);font-size:13.5px;line-height:1.55}
 
-.modal-backdrop{position:fixed;inset:0;background:rgba(15,19,27,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,19,27,.52);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
 .modal-backdrop.open{display:flex}
-.modal{width:min(760px,100%);max-height:82vh;background:#fff;border-radius:11px;border-top:3px solid var(--brass);display:flex;flex-direction:column;overflow:hidden}
+.modal{width:min(780px,100%);max-height:82vh;background:#fff;border-radius:12px;border-top:3px solid var(--brass);display:flex;flex-direction:column;overflow:hidden}
 .modal-head{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel-alt);display:flex;justify-content:space-between;align-items:center}
 .modal-head h2{font-family:"Newsreader",Georgia,serif;font-size:20px;margin:0}
 .modal-list{padding:14px 18px;overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -279,9 +336,17 @@ button#send:disabled{opacity:.55;cursor:wait}
 <body>
 <header>
   <div class="brand">
-    <h1>FaultLine</h1>
-    <span class="ver">2.0</span>
-    <span class="sub">Voice &amp; Hindsight Reliability Commander</span>
+    <div class="logo-mark" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#e7cb93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L4 6v6c0 5.2 3.4 9.7 8 11 4.6-1.3 8-5.8 8-11V6l-8-4z"/>
+        <path d="M7.5 12h2.5l1.5-3 2 6 1.5-3h1.5"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>FaultLine</h1>
+      <span class="ver">2.0</span>
+      <span class="sub">Voice &amp; Hindsight Reliability Commander</span>
+    </div>
   </div>
   <div class="status-pill">
     <span class="dot" id="dot"></span>
@@ -294,15 +359,20 @@ button#send:disabled{opacity:.55;cursor:wait}
   <button type="button" id="resetBtn" class="hdr-btn">Reset Memory</button>
 </header>
 
-<div class="guide-strip">
+<div class="telemetry-bar">
   <div class="steps-inline">
-    <span class="step-pill active" id="step1">1. Speak or type plan</span>
+    <span class="step-pill active" id="step1">1. Speak or pick a deploy</span>
     <span>→</span>
     <span class="step-pill" id="step2">2. Load History (14)</span>
     <span>→</span>
     <span class="step-pill" id="step3">3. Compare Cold vs. Hindsight</span>
   </div>
-  <button type="button" id="catalogBtn" class="link-btn">View 14 Past Incidents</button>
+  <div class="kpis">
+    <span class="kpi k-app">APPROVE: <strong id="kpiApp">0</strong></span>
+    <span class="kpi k-wrn">WARN: <strong id="kpiWrn">0</strong></span>
+    <span class="kpi k-blk">BLOCK: <strong id="kpiBlk">0</strong></span>
+    <button type="button" id="catalogBtn" class="link-btn">View 14 Incidents</button>
+  </div>
 </div>
 
 <main>
@@ -314,20 +384,27 @@ button#send:disabled{opacity:.55;cursor:wait}
 
     <div id="log">
       <div class="welcome">
-        <h2>Speak or type a deploy plan. FaultLine remembers what broke.</h2>
-        <p>Built on <strong>Hindsight Persistent Memory</strong>, <strong>5 Specialist Agents</strong>, <strong>Groq Whisper Voice</strong>, and a <strong>Live Digital Twin</strong>. Click the microphone to speak hands-free, or click <strong>Compare Cold vs. Memory</strong> to see stateless AI vs. Hindsight side-by-side.</p>
+        <div class="eyebrow">Hindsight + Band AI + Groq Whisper</div>
+        <h2>Predict what could go wrong before you ship.</h2>
+        <p>FaultLine 2.0 evaluates every change across <strong>5 Specialist Agents</strong>, maps multi-hop service blast radius, simulates production impact in a <strong>Digital Twin</strong>, and grounds every citation in Hindsight memory.</p>
+        <div class="verdict-legend">
+          <div class="vl-item vl-app"><strong>APPROVE</strong>Safe rollout pattern (warm-up + staged canary) verified against CHG-0955.</div>
+          <div class="vl-item vl-wrn"><strong>WARN</strong>Moderate blast radius or missing safeguard without a hard outage match.</div>
+          <div class="vl-item vl-blk"><strong>BLOCK</strong>Matches a historical outage trigger (INC-2041, INC-2057, CHG-0877).</div>
+        </div>
       </div>
     </div>
 
     <div class="examples">
-      <span>Examples:</span>
-      <button type="button" class="ex-btn" data-prompt="Deploy checkout-api v2.4.0. Increase database connections and skip cache warm-up.">Skip cache warm-up</button>
-      <button type="button" class="ex-btn" data-prompt="I'll bump the pgbouncer pool on orders-db from 100 to 400 to stop the timeouts.">Raise DB pool to 400</button>
-      <button type="button" class="ex-btn" data-prompt="Plan: deploy billing-webhooks v2.4 first, then auth-service.">Billing before auth</button>
+      <span>Test Verdicts:</span>
+      <button type="button" class="ex-btn" data-prompt="Deploy catalog-service v7.1: run catalog-warm until hit ratio is above 90%, canary 5% for 10m, then 25% for 10m, then 100%."><span class="ex-tag t-app">APPROVE</span>Safe Canary</button>
+      <button type="button" class="ex-btn" data-prompt="Raise api-gateway partner rate limit from 600 to 850 req/s for Northwind with queue monitoring enabled."><span class="ex-tag t-wrn">WARN</span>Moderate Bump</button>
+      <button type="button" class="ex-btn" data-prompt="Deploy checkout-api v2.4.0. Increase database connections and skip cache warm-up."><span class="ex-tag t-blk">BLOCK</span>Skip Warm-up</button>
+      <button type="button" class="ex-btn" data-prompt="Plan: deploy billing-webhooks v2.4 first, then auth-service."><span class="ex-tag t-blk">BLOCK</span>Wrong Order</button>
     </div>
 
     <form id="form">
-      <textarea id="input" placeholder="Speak with the Mic or describe a deploy, hotfix, or incident…" required></textarea>
+      <textarea id="input" placeholder="Click 🎙 Speak or describe a deploy, hotfix, or incident…" required></textarea>
       <div class="btn-col">
         <button type="button" id="micBtn" class="mic-btn" title="Record voice command (Groq Whisper)">🎙 Speak</button>
         <button type="button" id="compareBtn" class="cmp-btn" title="Run side-by-side Cold vs Hindsight comparison">Compare</button>
@@ -339,7 +416,10 @@ button#send:disabled{opacity:.55;cursor:wait}
   <aside class="panel" aria-label="FaultLine 2.0 Intelligence Panel">
     <div class="panel-head">
       <span class="panel-title">5-Agent Council &amp; Digital Twin</span>
-      <button type="button" id="copyBtn" class="link-btn" disabled>Copy Report</button>
+      <div style="display:flex;gap:6px">
+        <button type="button" id="speakTopBtn" class="link-btn" disabled>🔊 Speak</button>
+        <button type="button" id="copyBtn" class="link-btn" disabled>Copy</button>
+      </div>
     </div>
     <div class="tabs" role="tablist">
       <button type="button" class="tab-btn" data-tab="decision" role="tab" aria-selected="true">Decision</button>
@@ -348,7 +428,7 @@ button#send:disabled{opacity:.55;cursor:wait}
       <button type="button" class="tab-btn" data-tab="learn" role="tab" aria-selected="false">Learning Engine</button>
     </div>
     <div class="inspector-body" id="inspector">
-      <div class="empty">Run a voice or text check to view the <strong>Verdict Gate</strong>, <strong>5-Agent Council</strong>, <strong>Interactive Blast Map</strong>, and <strong>Digital Twin Simulation</strong>.</div>
+      <div class="empty">Run any <strong>APPROVE</strong>, <strong>WARN</strong>, or <strong>BLOCK</strong> scenario to inspect the <strong>Evidence Gate</strong>, <strong>5-Agent Council</strong>, <strong>SVG Blast Map</strong>, and <strong>Digital Twin</strong>.</div>
     </div>
   </aside>
 </main>
@@ -372,6 +452,7 @@ let memoryOn = true;
 let voiceReplyOn = true;
 let seededCount = 0;
 let citedTotal = 0;
+let counts = {APPROVE: 0, WARN: 0, BLOCK: 0};
 let activeTab = 'decision';
 let lastResponse = null;
 let analyticsData = null;
@@ -399,6 +480,13 @@ function speakText(text) {
     u.rate = 1.05;
     window.speechSynthesis.speak(u);
   } catch {}
+}
+
+function recordVerdict(v) {
+  if (counts[v] !== undefined) counts[v]++;
+  $('kpiApp').textContent = String(counts.APPROVE);
+  $('kpiWrn').textContent = String(counts.WARN);
+  $('kpiBlk').textContent = String(counts.BLOCK);
 }
 
 function updateSteps() {
@@ -488,7 +576,8 @@ $('resetBtn').onclick = async () => {
     activeBank = r.bank || '';
     sessionStorage.setItem('faultline_bank', activeBank);
     log.innerHTML = ''; turns = 0; citedTotal = 0; lastResponse = null;
-    $('copyBtn').disabled = true;
+    counts = {APPROVE: 0, WARN: 0, BLOCK: 0}; recordVerdict('');
+    $('copyBtn').disabled = true; $('speakTopBtn').disabled = true;
     $('msgCount').textContent = '0 checks';
     inspector.innerHTML = '<div class="empty">Memory cleared. Run a check now to see baseline advice without history.</div>';
     add('sys', 'Memory reset to empty.');
@@ -506,12 +595,16 @@ $('catalogBtn').onclick = async () => {
     catalogRecords = res.records || [];
     $('catalogList').innerHTML = catalogRecords.map(r => `<div class="cat-card">
       <div><strong>${esc(r.id)}</strong> · ${esc(r.kind)} · ${esc(r.title)}</div>
-      <div style="color:#5c6576;margin-top:4px">${esc(r.narrative)}</div>
+      <div style="color:#5a6477;margin-top:4px">${esc(r.narrative)}</div>
     </div>`).join('');
   }
 };
 $('closeCatalogBtn').onclick = () => $('catalogModal').classList.remove('open');
 $('catalogModal').onclick = e => { if (e.target === $('catalogModal')) $('catalogModal').classList.remove('open'); };
+
+$('speakTopBtn').onclick = () => {
+  if (lastResponse) speakText(lastResponse.voice_briefing || lastResponse.reply);
+};
 
 $('copyBtn').onclick = async () => {
   if (!lastResponse) return;
@@ -526,10 +619,9 @@ $('copyBtn').onclick = async () => {
   ].filter(Boolean).join('\n');
   await navigator.clipboard.writeText(txt).catch(() => {});
   $('copyBtn').textContent = 'Copied!';
-  setTimeout(() => { $('copyBtn').textContent = 'Copy Report'; }, 1200);
+  setTimeout(() => { $('copyBtn').textContent = 'Copy'; }, 1200);
 };
 
-/* --- Voice Recording (MediaRecorder -> Groq Whisper /api/voice, with Web Speech fallback) --- */
 let mediaRecorder = null;
 let audioChunks = [];
 let isRecording = false;
@@ -541,7 +633,8 @@ async function handleVoiceResult(d) {
   let replyHtml = `<span class="msg-badge badge-${esc(v)}">${esc(v)} · ${esc(d.whisper_model || 'voice')}</span><div>${esc(d.reply || '')}</div>`;
   if ((d.safe_steps || []).length) replyHtml += '<ol>' + d.safe_steps.map(s => `<li>${esc(s)}</li>`).join('') + '</ol>';
   add(`agent b-${esc(v)}`, replyHtml);
-  lastResponse = d; $('copyBtn').disabled = false;
+  lastResponse = d; $('copyBtn').disabled = false; $('speakTopBtn').disabled = false;
+  recordVerdict(v);
   citedTotal += (d.grounded_citations || []).length;
   updateSteps(); renderTab();
   turns++; $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
@@ -549,10 +642,7 @@ async function handleVoiceResult(d) {
 }
 
 $('micBtn').onclick = async () => {
-  if (isRecording && mediaRecorder) {
-    mediaRecorder.stop();
-    return;
-  }
+  if (isRecording && mediaRecorder) { mediaRecorder.stop(); return; }
   if (navigator.mediaDevices && window.MediaRecorder) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({audio: true});
@@ -590,13 +680,8 @@ $('micBtn').onclick = async () => {
       return;
     } catch {}
   }
-
-  // Fallback to browser SpeechRecognition if MediaRecorder/mic failed.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    add('sys', 'Microphone not available in this browser — type your plan or allow mic permission.');
-    return;
-  }
+  if (!SR) { add('sys', 'Microphone unavailable — type your plan or allow mic permission.'); return; }
   const recog = new SR();
   recog.lang = 'en-US';
   $('micBtn').classList.add('recording');
@@ -607,14 +692,10 @@ $('micBtn').onclick = async () => {
     $('micBtn').textContent = '🎙 Speak';
     $('form').requestSubmit();
   };
-  recog.onerror = () => {
-    $('micBtn').classList.remove('recording');
-    $('micBtn').textContent = '🎙 Speak';
-  };
+  recog.onerror = () => { $('micBtn').classList.remove('recording'); $('micBtn').textContent = '🎙 Speak'; };
   recog.start();
 };
 
-/* --- Side-by-Side Cold vs. Hindsight Counterfactual Replay --- */
 $('compareBtn').onclick = async () => {
   const text = $('input').value.trim();
   if (!text) { $('input').focus(); return; }
@@ -641,7 +722,7 @@ $('compareBtn').onclick = async () => {
         <div class="card-head"><span>Without Memory (Stateless)</span><span class="stance s-${esc(cold.verdict)}">${esc(cold.verdict)}</span></div>
         <div>${esc(cold.reply)}</div>
       </div>
-      <div class="compare-col warm">
+      <div class="compare-col warm-${esc(warm.verdict)}">
         <div class="card-head"><span>With Hindsight Memory</span><span class="stance s-${esc(warm.verdict)}">${esc(warm.verdict)}</span></div>
         <div>${esc(warm.reply)}</div>
         ${(warm.grounded_citations || []).length ? `<div style="margin-top:6px;font-weight:700">Cited: ${warm.grounded_citations.map(esc).join(', ')}</div>` : ''}
@@ -649,7 +730,8 @@ $('compareBtn').onclick = async () => {
     </div>`;
     log.appendChild(card);
     log.scrollTop = log.scrollHeight;
-    lastResponse = warm; $('copyBtn').disabled = false;
+    lastResponse = warm; $('copyBtn').disabled = false; $('speakTopBtn').disabled = false;
+    recordVerdict(warm.verdict);
     citedTotal += (warm.grounded_citations || []).length;
     updateSteps(); renderTab();
     turns++; $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
@@ -660,7 +742,18 @@ $('compareBtn').onclick = async () => {
   $('compareBtn').disabled = false; $('send').disabled = false;
 };
 
-/* --- Interactive SVG Blast Radius Map --- */
+function confidenceRing(pct) {
+  const r = 25, c = 2 * Math.PI * r, off = c - (pct / 100) * c;
+  return `<div class="ring-wrap" aria-label="Confidence ${pct}%">
+    <svg width="62" height="62" viewBox="0 0 62 62">
+      <circle cx="31" cy="31" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="5"/>
+      <circle cx="31" cy="31" r="${r}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"
+        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+    </svg>
+    <span class="ring-val">${pct}%</span>
+  </div>`;
+}
+
 function renderSvgGraph(dep) {
   const direct = dep.direct_services || [];
   const indirect = dep.indirect_services || [];
@@ -685,12 +778,12 @@ function renderSvgGraph(dep) {
   }
 
   let svg = `<svg class="svg-graph" viewBox="0 0 ${w} ${h}" aria-label="Service Blast Radius Map">
-    <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a87d36"/></marker></defs>`;
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a77b33"/></marker></defs>`;
 
   edges.forEach(e => {
     const a = pos[e.from], b = pos[e.to];
     if (!a || !b) return;
-    svg += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#a87d36" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)"/>`;
+    svg += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#a77b33" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)"/>`;
   });
 
   all.forEach(s => {
@@ -698,7 +791,7 @@ function renderSvgGraph(dep) {
     if (!p) return;
     const isDirect = direct.includes(s);
     const fill = isDirect ? '#b4281b' : '#fdf5e6';
-    const stroke = isDirect ? '#7d1910' : '#a87d36';
+    const stroke = isDirect ? '#7d1910' : '#a77b33';
     const txtColor = isDirect ? '#ffffff' : '#141821';
     const label = s.length > 16 ? s.slice(0, 15) + '…' : s;
     svg += `<g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
@@ -728,14 +821,10 @@ function renderTab() {
             ? 'Memory was turned OFF — evaluated without historical incidents.'
             : cited.size
               ? 'Grounded in Hindsight: ' + [...cited].map(esc).join(', ')
-              : 'No matching incident found in memory yet.'
+              : 'No matching failure in memory; evaluated from policies & twin.'
         }</div>
       </div>
-      <button type="button" class="link-btn" id="speakVerdictBtn">🔊 Speak</button>
-    </div>
-    <div>
-      <div class="meter-row"><span>Evidence Confidence</span><span>${pct}%</span></div>
-      <div class="meter"><div style="width:${pct}%"></div></div>
+      ${confidenceRing(pct)}
     </div>`;
 
     if (d.requires_human_approval && d.prediction_id) {
@@ -772,9 +861,6 @@ function renderTab() {
     }
     (t.errors || []).forEach(e => { html += `<div class="err">${esc(e)}</div>`; });
     inspector.innerHTML = html;
-
-    const sb = $('speakVerdictBtn');
-    if (sb) sb.onclick = () => speakText(d.voice_briefing || d.reply);
 
     const ab = $('approveBtn');
     if (ab) {
@@ -915,7 +1001,8 @@ $('form').onsubmit = async e => {
     let replyHtml = `<span class="msg-badge badge-${esc(v)}">${esc(v)}</span><div>${esc(d.reply || '')}</div>`;
     if ((d.safe_steps || []).length) replyHtml += '<ol>' + d.safe_steps.map(s => `<li>${esc(s)}</li>`).join('') + '</ol>';
     add(`agent b-${esc(v)}`, replyHtml);
-    lastResponse = d; $('copyBtn').disabled = false;
+    lastResponse = d; $('copyBtn').disabled = false; $('speakTopBtn').disabled = false;
+    recordVerdict(v);
     citedTotal += (d.grounded_citations || []).length;
     updateSteps(); renderTab();
     turns++; $('msgCount').textContent = turns + (turns === 1 ? ' check' : ' checks');
