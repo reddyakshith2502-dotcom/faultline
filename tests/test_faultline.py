@@ -12,10 +12,10 @@ sys.path.insert(0, str(ROOT))
 
 from band_agent import _format_reply  # noqa: E402
 from faultline.agent import FaultLineAgent, _extract_json  # noqa: E402
-from faultline.azure_adapters import get_azure_readiness  # noqa: E402
 from faultline.graph import DependencyGraph  # noqa: E402
 from faultline.memory import Memory  # noqa: E402
 from faultline.twin import simulate_deployment  # noqa: E402
+from faultline.voice import build_voice_briefing, decode_audio_base64, transcribe_audio  # noqa: E402
 from scripts.seed import format_record, seed  # noqa: E402
 
 
@@ -319,10 +319,37 @@ class TestFaultLine2Features(unittest.TestCase):
         self.assertTrue(learned["outage_prevented"])
         self.assertEqual(agent.learning.analytics()["outages_prevented"], 1)
 
-    def test_azure_readiness_hybrid_mode(self):
-        info = get_azure_readiness().to_dict()
-        self.assertIn("mode", info)
-        self.assertIn("azure_ai_foundry", info["services"])
+    def test_voice_transcription_and_briefing(self):
+        import base64
+
+        raw_b64 = "data:audio/webm;base64," + base64.b64encode(b"fake-audio-bytes").decode("ascii")
+        decoded = decode_audio_base64(raw_b64)
+        self.assertEqual(decoded, b"fake-audio-bytes")
+
+        fake_whisper = SimpleNamespace(
+            audio=SimpleNamespace(
+                transcriptions=SimpleNamespace(
+                    create=lambda **_kw: SimpleNamespace(text="Skip cache warm-up on checkout-api")
+                )
+            )
+        )
+        res = transcribe_audio(decoded, filename="clip.webm", llm=fake_whisper)
+        self.assertEqual(res["text"], "Skip cache warm-up on checkout-api")
+        self.assertEqual(res["model"], "whisper-large-v3-turbo")
+
+        briefing = build_voice_briefing(
+            {
+                "verdict": "BLOCK",
+                "confidence": 94,
+                "grounded_citations": ["INC-2041"],
+                "digital_twin": {"risk_level": "CRITICAL", "projected_metrics": {"p99_latency_ms": 6400}},
+                "reply": "Do not skip warm-up.",
+                "safe_steps": ["Run catalog-warm"],
+            }
+        )
+        self.assertIn("BLOCK", briefing)
+        self.assertIn("INC-2041", briefing)
+        self.assertIn("6400 millisecond", briefing)
 
 
 class TestBandFormatting(unittest.TestCase):

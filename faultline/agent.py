@@ -10,11 +10,11 @@ from typing import Any
 
 from groq import Groq
 
-from .azure_adapters import get_azure_readiness
 from .council import LearningEngine, build_council_report
 from .graph import DependencyGraph
 from .memory import Memory
 from .twin import simulate_deployment
+from .voice import build_voice_briefing
 
 logger = logging.getLogger("faultline.agent")
 
@@ -410,7 +410,7 @@ class FaultLineAgent:
         data["requires_human_approval"] = council["requires_human_approval"]
         data["dependency_graph"] = graph_analysis
         data["digital_twin"] = twin
-        data["azure_readiness"] = get_azure_readiness().to_dict()
+        data["voice_briefing"] = build_voice_briefing(data)
 
         updated = self.history.get(history_key, []) + [
             {"role": "user", "content": message},

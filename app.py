@@ -1,4 +1,4 @@
-"""FastAPI server exposing FaultLine 2.0 Multi-Agent Intelligence, Twin, Graph, and Learning APIs."""
+"""FastAPI server exposing FaultLine 2.0 Voice, Multi-Agent Council, Twin, Graph & Learning APIs."""
 from __future__ import annotations
 
 import logging
@@ -25,13 +25,13 @@ logging.basicConfig(
 logger = logging.getLogger("faultline.api")
 
 from faultline.agent import FaultLineAgent  # noqa: E402
-from faultline.azure_adapters import get_azure_readiness  # noqa: E402
 from faultline.memory import Memory  # noqa: E402
+from faultline.voice import decode_audio_base64, transcribe_audio  # noqa: E402
 from scripts.seed import load_records, seed  # noqa: E402
 
 app = FastAPI(
     title="FaultLine 2.0",
-    description="Autonomous Production Reliability & Deployment Intelligence Platform",
+    description="Voice-Enabled Adversarial Deployment Intelligence & Persistent Memory Platform",
     version="2.0.0",
 )
 memory = Memory()
@@ -47,6 +47,22 @@ class ChatIn(BaseModel):
     message: str = Field(..., min_length=1, max_length=8000)
     memory_on: bool = True
     session_id: str = "demo"
+    model: str | None = None
+    bank_id: str | None = None
+
+
+class VoiceIn(BaseModel):
+    audio_base64: str = Field(..., min_length=1)
+    filename: str = "incident.webm"
+    memory_on: bool = True
+    session_id: str = "demo"
+    model: str | None = None
+    bank_id: str | None = None
+
+
+class CompareIn(BaseModel):
+    message: str = Field(..., min_length=1, max_length=8000)
+    session_id: str = "compare"
     model: str | None = None
     bank_id: str | None = None
 
@@ -87,6 +103,56 @@ def chat(body: ChatIn):
         model=body.model,
         bank_id=target_bank,
     )
+
+
+@app.post("/api/voice")
+def voice_review(body: VoiceIn):
+    """Transcribe spoken audio via Groq Whisper and run a FaultLine 2.0 council review."""
+    try:
+        audio_bytes = decode_audio_base64(body.audio_base64)
+        transcript_info = transcribe_audio(
+            audio_bytes,
+            filename=body.filename,
+            llm=agent._get_llm(),
+        )
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+    transcript = transcript_info["text"]
+    if not transcript:
+        return JSONResponse({"error": "Could not detect speech in audio."}, status_code=400)
+
+    target_bank = (body.bank_id or memory.bank_id).strip() or BASE_BANK
+    result = agent.run(
+        body.session_id,
+        transcript,
+        body.memory_on,
+        model=body.model,
+        bank_id=target_bank,
+    )
+    result["transcript"] = transcript
+    result["whisper_model"] = transcript_info["model"]
+    return result
+
+
+@app.post("/api/compare")
+def compare_cold_vs_memory(body: CompareIn):
+    """Run side-by-side Cold (stateless) vs. Hindsight Active counterfactual comparison."""
+    target_bank = (body.bank_id or memory.bank_id).strip() or BASE_BANK
+    clean_msg = body.message.strip()
+    cold = agent.run(f"{body.session_id}-cold", clean_msg, memory_on=False, model=body.model, bank_id=target_bank)
+    warm = agent.run(f"{body.session_id}-warm", clean_msg, memory_on=True, model=body.model, bank_id=target_bank)
+    return {
+        "cold": cold,
+        "warm": warm,
+        "delta": {
+            "verdict_changed": cold["verdict"] != warm["verdict"],
+            "cold_verdict": cold["verdict"],
+            "warm_verdict": warm["verdict"],
+            "citations_unlocked": warm.get("grounded_citations") or [],
+            "risk_caught_by_memory": warm["verdict"] == "BLOCK" and cold["verdict"] != "BLOCK",
+        },
+    }
 
 
 @app.post("/api/seed")
@@ -143,10 +209,15 @@ def get_graph():
 
 @app.get("/api/analytics")
 def get_analytics():
-    """Return organizational learning metrics and Azure adapter readiness."""
+    """Return organizational learning metrics and Hindsight + Band AI stack status."""
     return {
         "learning": agent.learning.analytics(),
-        "azure": get_azure_readiness().to_dict(),
+        "stack": {
+            "memory": "Hindsight Persistent Memory",
+            "orchestration": "5-Agent Reliability Council + Band AI",
+            "voice": "Groq Whisper (whisper-large-v3-turbo) + Spoken Briefing",
+            "twin": "Pre-Deploy Digital Twin Simulator",
+        },
     }
 
 
@@ -159,7 +230,7 @@ def list_incidents(kind: str | None = Query(default=None)):
 
 @app.get("/api/status")
 def status(bank_id: str | None = Query(default=None)):
-    """Return active bank, seeded count, dataset size, models, and Azure readiness."""
+    """Return active bank, seeded count, dataset size, and available Groq models."""
     with _lock:
         target_bank = (bank_id or memory.bank_id).strip() or BASE_BANK
         return {
@@ -168,7 +239,7 @@ def status(bank_id: str | None = Query(default=None)):
             "dataset_size": len(_RECORDS),
             "model": agent.models[0],
             "models": agent.models,
-            "azure": get_azure_readiness().to_dict(),
+            "voice_models": ["whisper-large-v3-turbo", "whisper-large-v3"],
         }
 
 
@@ -180,5 +251,5 @@ def health():
 
 @app.get("/")
 def index():
-    """Serve the FaultLine 2.0 Command Center UI."""
+    """Serve the FaultLine 2.0 Voice-Enabled Command Center UI."""
     return FileResponse(ROOT / "static" / "index.html")
