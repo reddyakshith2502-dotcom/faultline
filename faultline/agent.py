@@ -32,6 +32,8 @@ Verdict calibration (use ALL verdicts accurately, never default to BLOCK unneces
 
 Rules:
 - Only cite record IDs that appear in the recalled memories. Never invent incidents, numbers or IDs.
+- Cite EVERY recalled record ID whose rule, constraint, or metric you rely on (e.g., if mentioning the catalog-warm 01:30 / 02:40 UTC schedule or inventory-sync collision, cite COUP-019 in "citations" alongside CHG-0955).
+- Preserve time windows accurately: COUP-019 requires catalog-warm at 01:30 UTC (before the 02:00 UTC inventory-sync) or after 02:40 UTC — NEVER write ">=01:30 UTC" or say 01:30 is after inventory-sync.
 - Prefer remediation steps with the best historical success rate over textbook order.
 - Pre-recalled memories are already provided below. Only call recall_incidents if a different service needs a second lookup; otherwise answer directly without extra tool calls.
 - When the engineer tells you how a change or incident ended, call record_outcome.
@@ -86,6 +88,19 @@ TOOLS = [
         },
     },
 ]
+
+
+_BAD_WARM_WINDOW_RE = re.compile(
+    r"(?:after the inventory-sync window\s*\([^)]*01:30[^)]*\)|(?:>=|≥)\s*01:30\s*UTC(?:\s*,?\s*preferably\s*after\s*02:40\s*UTC)?)",
+    re.I,
+)
+
+
+def _fix_schedule_phrasing(text: str) -> str:
+    """Fix mangled '>=01:30 UTC' timing paraphrases into the exact COUP-019 safe window."""
+    if not text:
+        return text
+    return _BAD_WARM_WINDOW_RE.sub("at 01:30 UTC, or after 02:40 UTC", text)
 
 
 def _extract_json(text: str) -> dict[str, Any] | None:
@@ -387,12 +402,20 @@ class FaultLineAgent:
         data["verdict"] = verdict if verdict in VALID_VERDICTS else "INFO"
 
         cited = [c for c in data.get("citations", []) if isinstance(c, str)]
-        data["citations"] = cited
-        data["grounded_citations"] = [c for c in cited if c in recalled_ids]
-        data["ungrounded_citations"] = [c for c in cited if c not in recalled_ids]
-
         steps = data.get("safe_steps")
-        data["safe_steps"] = [str(s) for s in steps] if isinstance(steps, list) else []
+        cleaned_steps = [_fix_schedule_phrasing(str(s)) for s in steps] if isinstance(steps, list) else []
+        cleaned_reply = _fix_schedule_phrasing(str(data.get("reply") or ""))
+        data["reply"] = cleaned_reply
+
+        combined_text = (cleaned_reply + " " + " ".join(cleaned_steps)).lower()
+        uses_sync_window = any(k in combined_text for k in ("inventory-sync", "01:30", "02:40"))
+        if memory_on and "COUP-019" in recalled_ids and uses_sync_window and "COUP-019" not in cited:
+            cited.append("COUP-019")
+
+        data["citations"] = list(dict.fromkeys(cited))
+        data["grounded_citations"] = [c for c in data["citations"] if c in recalled_ids]
+        data["ungrounded_citations"] = [c for c in data["citations"] if c not in recalled_ids]
+        data["safe_steps"] = cleaned_steps
 
         try:
             data["confidence"] = max(0, min(100, int(data.get("confidence", 0))))

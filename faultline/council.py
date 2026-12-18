@@ -160,6 +160,10 @@ def compute_confidence(
     }
 
 
+_INCIDENT_RECORDS = frozenset({"INC-2041", "INC-2057", "INC-2063", "INC-2071", "INC-2080", "INC-2094", "CHG-0877", "CHG-0902", "CHG-0931"})
+_SAFE_RECORDS = frozenset({"CHG-0955", "RB-031", "RB-044"})
+
+
 def build_council_report(
     message: str,
     memory_on: bool,
@@ -175,16 +179,28 @@ def build_council_report(
     indirect = graph_analysis.get("indirect_services") or []
     proj = twin.get("projected_metrics") or {}
 
+    risk_verdict = llm_data.get("verdict", "INFO")
+    blocking_policies = [p for p in policies if p["severity"] == "BLOCK"]
+    safe_pattern = _follows_safe_rollout(message) if memory_on else False
+    has_incident_cite = any(c in _INCIDENT_RECORDS or c.startswith("INC-") for c in grounded)
+    only_safe_or_guide_cites = bool(grounded) and not has_incident_cite and (
+        any(c in _SAFE_RECORDS for c in grounded) or risk_verdict == "APPROVE"
+    )
+
     # 1. Incident Memory Agent
     if not memory_on:
         mem_stance = "ABSTAIN"
         mem_summary = "Memory toggled OFF; skipped historical Hindsight lookup."
     elif recalled_hits:
-        mem_stance = "ALERT" if grounded else "INFO"
-        mem_summary = (
-            f"Recalled {len(recalled_hits)} Hindsight fact(s)"
-            + (f" citing {', '.join(grounded)}." if grounded else ".")
-        )
+        if only_safe_or_guide_cites and not blocking_policies:
+            mem_stance = "APPROVE"
+            mem_summary = f"Matched verified rollout pattern / constraints ({', '.join(grounded)}) across {len(recalled_hits)} Hindsight fact(s)."
+        else:
+            mem_stance = "ALERT" if grounded else "INFO"
+            mem_summary = (
+                f"Recalled {len(recalled_hits)} Hindsight fact(s)"
+                + (f" citing {', '.join(grounded)}." if grounded else ".")
+            )
     else:
         mem_stance = "CLEAR"
         mem_summary = "Hindsight bank queried; no matching past outage found."
@@ -194,7 +210,7 @@ def build_council_report(
         dep_stance = "ABSTAIN"
         dep_summary = "Disabled in stateless baseline (zero internal service topology provided)."
     elif indirect:
-        dep_stance = "ALERT" if len(indirect) >= 3 else "WARN"
+        dep_stance = "CLEAR" if (safe_pattern and not policies) else ("ALERT" if len(indirect) >= 3 else "WARN")
         dep_summary = (
             f"Direct: {', '.join(direct)}. Indirect blast radius ({len(indirect)}): "
             f"{', '.join(indirect[:5])}{'…' if len(indirect) > 5 else ''}."
@@ -207,7 +223,6 @@ def build_council_report(
         dep_summary = "No cataloged production service names matched in prompt."
 
     # 3. Deployment Risk Agent (LLM)
-    risk_verdict = llm_data.get("verdict", "INFO")
     risk_summary = (llm_data.get("reply") or "").strip()
 
     # 4. Simulation Agent (Digital Twin)
@@ -223,8 +238,6 @@ def build_council_report(
         )
 
     # 5. Compliance & Recovery Agent
-    blocking_policies = [p for p in policies if p["severity"] == "BLOCK"]
-    safe_pattern = _follows_safe_rollout(message) if memory_on else False
     if not memory_on:
         comp_stance = "ABSTAIN"
         comp_summary = "Disabled in stateless baseline (no internal deployment policies loaded)."

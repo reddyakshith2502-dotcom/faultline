@@ -163,22 +163,30 @@ class Memory:
         except TypeError:
             res = self.client.recall(bank_id=target, query=clean_query)
 
-        seen_texts: set[str] = set()
-        out: list[dict[str, Any]] = []
+        deduped: dict[str, dict[str, Any]] = {}
+        order: list[str] = []
         for record in getattr(res, "results", []) or []:
             text = getattr(record, "text", "") or ""
             norm = " ".join(text.lower().split())
-            if not norm or norm in seen_texts:
+            if not norm:
                 continue
-            seen_texts.add(norm)
+            core_norm = norm.split(" | ")[0].strip().rstrip(".")
             doc_id = getattr(record, "document_id", "") or ""
-            ids = ID_RE.findall(text) or ID_RE.findall(doc_id)
-            out.append(
-                {
-                    "text": text,
-                    "type": getattr(record, "type", None),
-                    "context": getattr(record, "context", None),
-                    "incident_ids": sorted(set(ids)),
-                }
-            )
-        return out
+            ids = sorted(set(ID_RE.findall(text) or ID_RE.findall(doc_id)))
+            entry = {
+                "text": text,
+                "type": getattr(record, "type", None),
+                "context": getattr(record, "context", None),
+                "incident_ids": ids,
+            }
+            existing = deduped.get(core_norm)
+            if existing is None:
+                deduped[core_norm] = entry
+                order.append(core_norm)
+            else:
+                # Prefer the entry carrying an explicit incident/change/coupling ID or richer causal context.
+                existing_score = (bool(existing["incident_ids"]), len(existing["text"]))
+                new_score = (bool(ids), len(text))
+                if new_score > existing_score:
+                    deduped[core_norm] = entry
+        return [deduped[k] for k in order]

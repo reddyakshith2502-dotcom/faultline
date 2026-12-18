@@ -115,6 +115,27 @@ class TestMemoryAndSeeding(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["incident_ids"], ["INC-2041"])
 
+    def test_recall_dedupes_observation_and_prefers_tagged_world_fact(self):
+        client = FakeHindsightClient()
+        client.canned_results = [
+            SimpleNamespace(
+                text="The default rollout pattern for services backed by redis-catalog-cache is canary.",
+                type="observation",
+                context=None,
+                document_id=None,
+            ),
+            SimpleNamespace(
+                text="The default rollout pattern for services backed by redis-catalog-cache is canary. | Standard rollout.",
+                type="world",
+                context="change record",
+                document_id="CHG-0955",
+            ),
+        ]
+        memory = Memory(client=client, bank_id="test-bank")
+        hits = memory.recall("catalog-service rollout")
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["incident_ids"], ["CHG-0955"])
+
     def test_format_record_contains_expected_fields(self):
         text = format_record(
             {
@@ -424,6 +445,47 @@ class TestFaultLine2Features(unittest.TestCase):
         )
         self.assertEqual(res_warn["verdict"], "WARN")
         self.assertTrue(res_warn["requires_human_approval"])
+
+    def test_coup019_timing_rewrite_and_honest_citation_and_safe_stance(self):
+        client = FakeHindsightClient()
+        client.canned_results = [
+            SimpleNamespace(
+                text="Default rollout pattern for catalog-service.",
+                type="world",
+                context="change record",
+                document_id="CHG-0955",
+            ),
+            SimpleNamespace(
+                text="catalog-warm must run at 01:30 UTC or after 02:40 UTC to avoid inventory-sync.",
+                type="world",
+                context="coupling record",
+                document_id="COUP-019",
+            ),
+        ]
+        memory = Memory(client=client, bank_id="test-bank")
+        agent = FaultLineAgent(
+            memory=memory,
+            llm=FakeLLM(
+                lambda **_kw: _msg_response(
+                    json.dumps(
+                        {
+                            "reply": "Approved. Schedule catalog-warm after the inventory-sync window (≥01:30 UTC, preferably after 02:40 UTC).",
+                            "verdict": "APPROVE",
+                            "confidence": 95,
+                            "citations": ["CHG-0955"],
+                            "safe_steps": ["Schedule catalog-warm >=01:30 UTC"],
+                        }
+                    )
+                )
+            ),
+        )
+        res = agent.run("s-safe", "Deploy catalog-service v7.1: run catalog-warm until hit ratio > 90%, canary 5% then 25% then 100%.", memory_on=True)
+        self.assertEqual(res["verdict"], "APPROVE")
+        self.assertIn("at 01:30 UTC, or after 02:40 UTC", res["reply"])
+        self.assertNotIn("≥01:30", res["reply"])
+        self.assertIn("COUP-019", res["grounded_citations"])
+        mem_agent = next(a for a in res["council"] if a["id"] == "memory")
+        self.assertEqual(mem_agent["stance"], "APPROVE")
 
 
 class TestBandFormatting(unittest.TestCase):

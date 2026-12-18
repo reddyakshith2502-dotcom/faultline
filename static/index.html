@@ -372,6 +372,7 @@ main{
   box-shadow:0 0 0 2px rgba(79,70,229,.16);
 }
 .ex-tag{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:4px}
+.ex-tag.t-cat{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-line)}
 .ex-tag.t-app{background:var(--safe-bg);color:var(--safe);border:1px solid var(--safe-line)}
 .ex-tag.t-wrn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
 .ex-tag.t-blk{background:var(--block-bg);color:var(--block);border:1px solid var(--block-line)}
@@ -439,12 +440,16 @@ button#send:disabled{opacity:.55;cursor:wait}
   border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.5px;
   line-height:1.5;background:var(--surface-solid);color:var(--ink-2);box-shadow:var(--elev-card);
 }
-.card.cited{border-color:var(--block-line);background:var(--block-bg)}
+.card.cited,.card.cited-risk{border-color:var(--block-line);background:var(--block-bg)}
+.card.cited .card-head,.card.cited-risk .card-head{color:var(--block)}
+.card.cited-safe{border-color:var(--safe-line);background:var(--safe-bg)}
+.card.cited-safe .card-head{color:var(--safe)}
+.card.cited-warn{border-color:var(--warn-line);background:var(--warn-bg)}
+.card.cited-warn .card-head{color:var(--warn)}
 .card-head{
   font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;
   margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--ink);
 }
-.card.cited .card-head{color:var(--block)}
 .stance{
   font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;
   padding:2px 6px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--ink-2);
@@ -574,9 +579,9 @@ button#send:disabled{opacity:.55;cursor:wait}
         <h3>Ask FaultLine before you deploy.</h3>
         <p>Select any scenario below, speak into the microphone, or click <strong>Compare</strong> to run a counterfactual replay (Without Memory vs. With Hindsight).</p>
         <div class="verdict-legend">
-          <div class="vl-item vl-app"><strong>APPROVE</strong>Safe warm-up &amp; canary pattern matching CHG-0955.</div>
-          <div class="vl-item vl-wrn"><strong>WARN</strong>Moderate downstream ripple without severe outage match.</div>
-          <div class="vl-item vl-blk"><strong>BLOCK</strong>Matches past outage triggers (INC-2041, INC-2057, CHG-0877).</div>
+          <div class="vl-item vl-app"><strong>APPROVE</strong>Safe rollout verified against known release patterns &amp; policies.</div>
+          <div class="vl-item vl-wrn"><strong>WARN</strong>Moderate downstream coupling or elevated twin latency requiring review.</div>
+          <div class="vl-item vl-blk"><strong>BLOCK</strong>Matches a historical outage trigger or violates a critical guardrail.</div>
         </div>
       </div>
     </div>
@@ -616,7 +621,7 @@ button#send:disabled{opacity:.55;cursor:wait}
       <button type="button" class="tab-btn" data-tab="learn" role="tab" aria-selected="false">Learning Engine</button>
     </div>
     <div class="inspector-body" id="inspector">
-      <div class="empty">Select any <strong>APPROVE</strong>, <strong>WARN</strong>, or <strong>BLOCK</strong> scenario (or click <strong>Compare</strong>) to watch the 3D Core react and inspect the 5-Agent Council, 3D Blast Map, and Digital Twin.</div>
+      <div class="empty">Choose any change scenario or alert below (or click <strong>Compare</strong>) to run a live 5-Agent Council review, 3D Blast Map, and Digital Twin check.</div>
     </div>
   </aside>
 </main>
@@ -796,41 +801,41 @@ const orbController = (() => {
 const SCENARIOS = [
   {
     id: 'safe-canary',
-    badge: 'APPROVE',
-    tagCls: 't-app',
-    label: 'Safe Canary',
+    tag: 'DEPLOY',
+    tagCls: 't-cat',
+    label: 'Catalog v7.1 Rollout',
     mode: 'review',
     prompt: 'Deploy catalog-service v7.1: run catalog-warm until hit ratio is above 90%, canary 5% for 10m, then 25% for 10m, then 100%.'
   },
   {
     id: 'mod-bump',
-    badge: 'WARN',
-    tagCls: 't-wrn',
-    label: 'Moderate Bump',
+    tag: 'CONFIG',
+    tagCls: 't-cat',
+    label: 'Northwind Rate Limit',
     mode: 'review',
     prompt: 'Raise api-gateway partner rate limit from 600 to 850 req/s for Northwind with queue monitoring enabled.'
   },
   {
     id: 'skip-warm',
-    badge: 'BLOCK',
-    tagCls: 't-blk',
-    label: 'Skip Warm-up',
+    tag: 'HOTFIX',
+    tagCls: 't-cat',
+    label: 'Checkout v2.4.0 Hotfix',
     mode: 'review',
     prompt: 'Deploy checkout-api v2.4.0. Increase database connections and skip cache warm-up.'
   },
   {
     id: 'wrong-order',
-    badge: 'BLOCK',
-    tagCls: 't-blk',
-    label: 'Wrong Order',
+    tag: 'RELEASE',
+    tagCls: 't-cat',
+    label: 'Billing + Auth Order',
     mode: 'review',
     prompt: 'Plan: deploy billing-webhooks v2.4 first, then auth-service.'
   },
   {
     id: 'auth-401',
-    badge: 'BLOCK',
-    tagCls: 't-blk',
-    label: 'Restart Auth Pods',
+    tag: 'ALERT',
+    tagCls: 't-cat',
+    label: 'Auth 401 Spike',
     mode: 'triage',
     prompt: "auth-service 401s spiked right after deploy. I'm about to restart the auth pods."
   }
@@ -895,7 +900,7 @@ function selectScenario(id, focusInput = true) {
 SCENARIOS.forEach(s => {
   const opt = document.createElement('option');
   opt.value = s.id;
-  opt.textContent = `[${s.badge}] ${s.label}`;
+  opt.textContent = `${s.tag}: ${s.label}`;
   $('scenarioSelect').appendChild(opt);
 
   const btn = document.createElement('button');
@@ -903,7 +908,7 @@ SCENARIOS.forEach(s => {
   btn.className = 'ex-btn';
   btn.dataset.id = s.id;
   btn.setAttribute('aria-pressed', 'false');
-  btn.innerHTML = `<span class="ex-tag ${s.tagCls}">${esc(s.badge)}</span><span>${esc(s.label)}</span>`;
+  btn.innerHTML = `<span class="ex-tag ${s.tagCls}">${esc(s.tag)}</span><span>${esc(s.label)}</span>`;
   btn.onclick = () => selectScenario(s.id, true);
   $('scenarioChips').appendChild(btn);
 });
@@ -1341,16 +1346,46 @@ function renderTab() {
       });
     }
 
-    const hits = (t.recalls || []).flatMap(r => r.results || []);
+    const rawHits = (t.recalls || []).flatMap(r => r.results || []);
+    const hitMap = new Map();
+    rawHits.forEach(h => {
+      const core = String(h.text || '').toLowerCase().replace(/\s+/g, ' ').split(' | ')[0].trim().replace(/\.$/, '');
+      if (!core) return;
+      const prev = hitMap.get(core);
+      const hasIds = (h.incident_ids || []).length > 0;
+      const prevIds = prev && (prev.incident_ids || []).length > 0;
+      if (!prev || (!prevIds && hasIds) || (hasIds === prevIds && String(h.text || '').length > String(prev.text || '').length)) {
+        hitMap.set(core, h);
+      }
+    });
+    const hits = [...hitMap.values()];
     const bankMeta = recordsCount ? ` · bank: ${recordsCount} records (${factsCount} facts)` : '';
-    html += `<div class="section-label">Hindsight Facts Recalled (${hits.length} matched${bankMeta})</div>`;
+    html += `<div class="section-label">Hindsight Facts Recalled (${hits.length} unique${bankMeta})</div>`;
     if (!hits.length) {
       html += '<div class="empty">None — memory is empty or turned off.</div>';
     } else {
+      const SAFE_REC = new Set(['CHG-0955', 'RB-031', 'RB-044']);
       hits.forEach(h => {
-        const isCited = (h.incident_ids || []).some(i => cited.has(i));
-        html += `<div class="card ${isCited ? 'cited' : ''}">
-          <div class="card-head"><span>${(h.incident_ids || []).map(esc).join(' ') || 'Memory'}</span><span>${isCited ? 'MATCHED' : ''}</span></div>
+        const ids = h.incident_ids || [];
+        const isCited = ids.some(i => cited.has(i));
+        let cardCls = '';
+        let badgeTxt = '';
+        if (isCited) {
+          const isSafeRec = ids.some(i => SAFE_REC.has(i)) || (v === 'APPROVE' && !ids.some(i => i.startsWith('INC-') || i.startsWith('COUP-')));
+          const isCoupling = ids.some(i => i.startsWith('COUP-')) && !ids.some(i => i.startsWith('INC-'));
+          if (isSafeRec) {
+            cardCls = 'cited-safe';
+            badgeTxt = 'SAFE PATTERN';
+          } else if (isCoupling) {
+            cardCls = 'cited-warn';
+            badgeTxt = 'CONSTRAINT';
+          } else {
+            cardCls = 'cited-risk';
+            badgeTxt = 'INCIDENT MATCH';
+          }
+        }
+        html += `<div class="card ${cardCls}">
+          <div class="card-head"><span>${ids.map(esc).join(' ') || 'Memory'}</span><span>${badgeTxt}</span></div>
           ${esc(h.text)}
         </div>`;
       });
