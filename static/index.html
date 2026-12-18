@@ -75,9 +75,9 @@
   --elev-card:0 10px 24px -6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;max-width:100%;overflow-x:clip}
 body{
-  margin:0;
+  margin:0;max-width:100%;overflow-x:clip;
   font-family:"Inter",system-ui,-apple-system,sans-serif;
   background:
     radial-gradient(ellipse 80% 55% at 18% 0%, rgba(99,102,241,.14), transparent),
@@ -90,54 +90,55 @@ body{
 
 /* Sticky Glass Navbar */
 header{
-  position:sticky;top:0;z-index:30;
+  position:sticky;top:0;z-index:30;width:100%;max-width:100%;
   background:var(--surface);
   backdrop-filter:blur(18px);
   border-bottom:1px solid var(--line);
-  padding:10px 24px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 16px;
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
 }
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;flex-shrink:0}
 .logo-mark{
-  width:34px;height:34px;border-radius:10px;
+  width:32px;height:32px;border-radius:9px;
   background:linear-gradient(135deg,#4f46e5 0%,#0ea5e9 100%);
   box-shadow:0 6px 16px rgba(79,70,229,.3), inset 0 1px 1px rgba(255,255,255,.5);
   display:grid;place-items:center;flex-shrink:0;
 }
-.brand h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:19px;font-weight:800;margin:0;letter-spacing:-.025em}
+.brand h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:17.5px;font-weight:800;margin:0;letter-spacing:-.025em}
 .ver{
   font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;
   color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);
-  padding:2px 7px;border-radius:999px;
+  padding:2px 6px;border-radius:999px;
 }
-header .spacer{flex:1}
+header .spacer{flex:1;min-width:4px}
 
 .status-pill{
-  font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;color:var(--ink-2);
+  font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;color:var(--ink-2);
   background:var(--surface-2);border:1px solid var(--line);
-  padding:5px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;
+  padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;
+  white-space:nowrap;
 }
-.dot{width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 0 3px rgba(5,150,105,.18)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 0 3px rgba(5,150,105,.18);flex-shrink:0}
 .dot.offline{background:var(--block)}
 
 .sel-group{
-  display:inline-flex;align-items:center;gap:6px;
-  background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px 6px 3px 9px;
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:3px 5px 3px 8px;
 }
 .sel-group label{
-  font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;
-  text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
 }
 select{
-  font:inherit;font-size:12px;font-weight:600;color:var(--ink);
+  font:inherit;font-size:11.5px;font-weight:600;color:var(--ink);
   background:var(--surface-solid);border:1px solid var(--line-2);border-radius:6px;
-  padding:4px 8px;cursor:pointer;
+  padding:4px 7px;cursor:pointer;max-width:100%;
 }
 
 .btn-3d{
-  font:inherit;font-size:12px;font-weight:600;border-radius:9px;
+  font:inherit;font-size:11.5px;font-weight:600;border-radius:8px;
   border:1px solid var(--line-2);background:var(--surface-solid);
-  color:var(--ink);padding:7px 12px;cursor:pointer;
+  color:var(--ink);padding:6px 10px;cursor:pointer;white-space:nowrap;
   box-shadow:0 2px 6px rgba(15,23,42,.06), 0 2px 0 var(--line-2);
   transition:all .15s var(--ease);
 }
@@ -254,10 +255,27 @@ select{
 /* Main Interactive War Room */
 main{
   max-width:1380px;margin:0 auto;
-  display:grid;grid-template-columns:minmax(0,1.16fr) minmax(390px,520px);
+  display:grid;grid-template-columns:minmax(0,1.16fr) minmax(380px,520px);
   gap:18px;padding:14px 24px 28px;
 }
-@media(max-width:980px){main{grid-template-columns:1fr}}
+@media(max-width:1100px){
+  header .spacer{display:none}
+}
+@media(max-width:980px){
+  main{grid-template-columns:1fr;padding:12px 14px 24px}
+  .hero{padding:14px 14px 8px}
+  .telemetry-wrap{padding:0 14px}
+}
+@media(max-width:680px){
+  header{padding:8px 12px;gap:6px}
+  .status-pill{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .stage-3d{height:230px}
+  .panel{height:auto;min-height:460px;max-height:760px}
+  form#form{flex-direction:column}
+  .btn-col{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+  .btn-col button{padding:9px 8px;justify-content:center}
+  .metrics-grid{grid-template-columns:1fr}
+}
 
 .panel{
   background:var(--surface);backdrop-filter:blur(16px);
@@ -401,6 +419,12 @@ button#send:disabled{opacity:.55;cursor:wait}
 }
 .verdict .word{font-family:"Plus Jakarta Sans",sans-serif;font-size:30px;font-weight:800;line-height:1.05}
 .verdict .why{font-size:12.5px;margin-top:6px;line-height:1.45}
+.conf-math{
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;margin-top:6px;
+  padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.55);
+  color:var(--ink-2);display:inline-block;border:1px solid var(--line);
+}
+[data-theme="dark"] .conf-math{background:rgba(15,23,42,.55);color:var(--ink-2)}
 .v-BLOCK{background:var(--block-bg);border-color:var(--block-line);color:var(--block)}
 .v-WARN{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
 .v-APPROVE{background:var(--safe-bg);border-color:var(--safe-line);color:var(--safe)}
@@ -823,7 +847,8 @@ let memoryOn = true;
 let voiceReplyOn = true;
 let activeMode = 'review';
 let darkTheme = localStorage.getItem('faultline_theme') === 'dark';
-let seededCount = 0;
+let recordsCount = 0;
+let factsCount = 0;
 let counts = {APPROVE: 0, WARN: 0, BLOCK: 0};
 let activeTab = 'decision';
 let lastResponse = null;
@@ -935,9 +960,12 @@ async function refreshStatus() {
       activeBank = s.bank;
       sessionStorage.setItem('faultline_bank', activeBank);
     }
-    seededCount = s.seeded || 0;
+    recordsCount = s.records ?? s.seeded ?? 0;
+    factsCount = s.facts ?? 0;
     $('dot').className = 'dot';
-    $('status').textContent = seededCount ? `Hindsight · ${seededCount} memories` : 'Hindsight · 0 memories';
+    $('status').textContent = recordsCount
+      ? `Hindsight · ${recordsCount} records · ${factsCount} facts`
+      : 'Hindsight · 0 records (0 facts)';
 
     const sel = $('modelSelect');
     const models = s.models || (s.model ? [s.model] : []);
@@ -993,9 +1021,14 @@ $('seedBtn').onclick = async () => {
       body: JSON.stringify({bank_id: activeBank || null})
     });
     if (r.bank) { activeBank = r.bank; sessionStorage.setItem('faultline_bank', activeBank); }
+    recordsCount = r.records ?? recordsCount;
+    factsCount = r.facts ?? factsCount;
     if (!turns && log.querySelector('.welcome')) log.innerHTML = '';
-    add('sys', `Retained ${r.retained} operational memories into Hindsight.`);
-    orbController.setState('APPROVE', `${r.retained} memories retained`);
+    const msg = r.already_seeded
+      ? `History already loaded (${r.records} records · ${r.facts} facts in Hindsight — 0 duplicates added).`
+      : `Retained ${r.retained} new record(s) — Hindsight bank holds ${r.records} records (${r.facts} extracted facts).`;
+    add('sys', msg);
+    orbController.setState('APPROVE', `${r.records} records · ${r.facts} facts`);
   } catch (e) {
     add('sys', 'Could not load history: ' + esc(e.message));
     orbController.setState('INFO', 'Seed failed');
@@ -1164,11 +1197,13 @@ $('compareBtn').onclick = async () => {
     </div>
     <div class="compare-grid">
       <div class="compare-col">
-        <div class="card-head"><span>Without Memory (Stateless)</span><span class="stance s-${esc(cold.verdict)}">${esc(cold.verdict)}</span></div>
+        <div class="card-head"><span>Stateless LLM (No Memory · No Graph)</span><span class="stance s-${esc(cold.verdict)}">${esc(cold.verdict)}</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Prompt only — zero incident history or internal service topology (${esc(cold.confidence ?? 0)}% estimate)</div>
         <div>${esc(cold.reply)}</div>
       </div>
       <div class="compare-col warm-${esc(warm.verdict)}">
-        <div class="card-head"><span>With Hindsight Memory</span><span class="stance s-${esc(warm.verdict)}">${esc(warm.verdict)}</span></div>
+        <div class="card-head"><span>FaultLine 2.0 (Hindsight + Council)</span><span class="stance s-${esc(warm.verdict)}">${esc(warm.verdict)}</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px">${esc(warm.confidence ?? 0)}% ${esc(warm.confidence_label || 'Evidence Score')} · ${esc(warm.confidence_formula || '')}</div>
         <div>${esc(warm.reply)}</div>
         ${(warm.grounded_citations || []).length ? `<div style="margin-top:6px;font-weight:700">Cited: ${warm.grounded_citations.map(esc).join(', ')}</div>` : ''}
       </div>
@@ -1277,11 +1312,12 @@ function renderTab() {
         <div class="word">${esc(v)}</div>
         <div class="why">${
           t.memory_on === false
-            ? 'Memory was turned OFF — evaluated without historical incidents.'
+            ? 'Stateless baseline (Memory OFF) — prompt only, no Hindsight history, service graph, or policies.'
             : cited.size
               ? 'Grounded in Hindsight: ' + [...cited].map(esc).join(', ')
               : 'No matching failure in memory; evaluated from policies & twin.'
         }</div>
+        ${d.confidence_formula ? `<div class="conf-math" title="How confidence is calculated">${esc(d.confidence_label || 'Score')}: ${esc(d.confidence_formula)}</div>` : ''}
       </div>
       ${confidenceRing(pct)}
     </div>`;
@@ -1306,7 +1342,8 @@ function renderTab() {
     }
 
     const hits = (t.recalls || []).flatMap(r => r.results || []);
-    html += `<div class="section-label">Hindsight Memories Recalled (${hits.length})</div>`;
+    const bankMeta = recordsCount ? ` · bank: ${recordsCount} records (${factsCount} facts)` : '';
+    html += `<div class="section-label">Hindsight Facts Recalled (${hits.length} matched${bankMeta})</div>`;
     if (!hits.length) {
       html += '<div class="empty">None — memory is empty or turned off.</div>';
     } else {

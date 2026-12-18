@@ -104,7 +104,54 @@ class Memory:
             )
         return len(items)
 
-    def recall(self, query: str, max_tokens: int = 2048, bank_id: str | None = None) -> list[dict[str, Any]]:
+    def list_document_ids(self, bank_id: str | None = None) -> set[str]:
+        """Return the set of stored document IDs in Hindsight when supported."""
+        target = self._target(bank_id)
+        if not hasattr(self.client, "list_documents"):
+            return set()
+        try:
+            res = self.client.list_documents(bank_id=target, limit=200)
+            return {
+                str(getattr(item, "id", "")).strip()
+                for item in (getattr(res, "items", []) or [])
+                if getattr(item, "id", None)
+            }
+        except Exception as exc:
+            logger.debug("list_document_ids failed for %s: %s", target, exc)
+            return set()
+
+    def counts(self, bank_id: str | None = None) -> dict[str, int]:
+        """Query live record (document) and extracted fact (memory) counts from Hindsight."""
+        target = self._target(bank_id)
+        records = 0
+        facts = 0
+        if hasattr(self.client, "list_documents"):
+            try:
+                docs = self.client.list_documents(bank_id=target, limit=1)
+                total = getattr(docs, "total", None)
+                records = int(total) if total is not None else len(getattr(docs, "items", []) or [])
+            except Exception as exc:
+                logger.debug("counts list_documents failed for %s: %s", target, exc)
+        if hasattr(self.client, "list_memories"):
+            try:
+                mems = self.client.list_memories(bank_id=target, limit=1)
+                total = getattr(mems, "total", None)
+                facts = int(total) if total is not None else len(getattr(mems, "items", []) or [])
+            except Exception as exc:
+                logger.debug("counts list_memories failed for %s: %s", target, exc)
+        return {"records": records, "facts": facts}
+
+    def clear_and_recreate(self, bank_id: str | None = None) -> str:
+        """Delete a bank if supported and recreate a clean empty bank."""
+        target = self._target(bank_id)
+        if hasattr(self.client, "delete_bank"):
+            try:
+                self.client.delete_bank(bank_id=target)
+            except Exception as exc:
+                logger.debug("delete_bank skipped for %s: %s", target, exc)
+        return self.ensure_bank(bank_id=target)
+
+    def recall(self, query: str, max_tokens: int = 1400, bank_id: str | None = None) -> list[dict[str, Any]]:
         """Query Hindsight for relevant past incidents, changes, couplings, and runbooks."""
         clean_query = (query or "").strip()
         if not clean_query:
@@ -116,9 +163,14 @@ class Memory:
         except TypeError:
             res = self.client.recall(bank_id=target, query=clean_query)
 
+        seen_texts: set[str] = set()
         out: list[dict[str, Any]] = []
         for record in getattr(res, "results", []) or []:
             text = getattr(record, "text", "") or ""
+            norm = " ".join(text.lower().split())
+            if not norm or norm in seen_texts:
+                continue
+            seen_texts.add(norm)
             doc_id = getattr(record, "document_id", "") or ""
             ids = ID_RE.findall(text) or ID_RE.findall(doc_id)
             out.append(

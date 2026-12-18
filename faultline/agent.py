@@ -42,10 +42,20 @@ Rules:
  "citations": ["INC-2041", ...],
  "safe_steps": ["step 1", "step 2", ...]}"""
 
-SYSTEM_COLD = """You are a helpful DevOps assistant. Review the proposed change or incident and give
-general best-practice advice. You have no knowledge of this organisation's history.
+SYSTEM_COLD = """You are a stateless DevOps assistant reviewing a proposed change or incident.
+You have NO access to institutional history, NO internal service dependency graph, and NO internal runbooks or service names beyond what the user explicitly writes in their message.
+Give concise general best-practice advice referencing ONLY services/terms mentioned in the prompt itself.
 Respond with ONLY a JSON object:
 {"reply": "<answer>", "verdict": "APPROVE" | "WARN" | "INFO", "confidence": <0-100>, "citations": [], "safe_steps": []}"""
+
+_EMPTY_GRAPH: dict[str, Any] = {
+    "direct_services": [],
+    "indirect_services": [],
+    "all_affected": [],
+    "edges": [],
+    "related_records": [],
+    "blast_radius_score": 0,
+}
 
 TOOLS = [
     {
@@ -101,7 +111,13 @@ def _normalize_query(query: str) -> str:
 
 
 def _format_hits(hits: list[dict[str, Any]], empty_text: str) -> str:
-    return "\n".join(f"- {hit['text']}" for hit in hits) or empty_text
+    lines: list[str] = []
+    for hit in hits:
+        ids = hit.get("incident_ids") or []
+        text = hit.get("text") or ""
+        prefix = f"[{', '.join(ids)}] " if ids and not any(rec_id in text for rec_id in ids) else ""
+        lines.append(f"- {prefix}{text}")
+    return "\n".join(lines) or empty_text
 
 
 class FaultLineAgent:
@@ -211,9 +227,10 @@ class FaultLineAgent:
         hist = self.history.setdefault(history_key, [])
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_MEMORY if memory_on else SYSTEM_COLD},
-            *hist[-6:],
+            *(hist[-6:] if memory_on else []),
         ]
 
+        graph_analysis = dict(_EMPTY_GRAPH)
         if memory_on:
             try:
                 hits = self._recall_once(message, trace, recall_cache, bank_id=active_bank)
@@ -222,19 +239,19 @@ class FaultLineAgent:
             except Exception as exc:
                 trace["errors"].append(f"Hindsight recall failed: {exc}")
 
-        graph_analysis = self.graph.analyze(message)
-        if graph_analysis["all_affected"]:
-            messages.append(
-                {
-                    "role": "system",
-                    "content": (
-                        "Service dependency blast radius:\n"
-                        f"- Direct services: {', '.join(graph_analysis['direct_services'])}\n"
-                        f"- Indirect affected services: {', '.join(graph_analysis['indirect_services']) or 'none'}\n"
-                        f"- Related incident IDs in graph: {', '.join(graph_analysis['related_records']) or 'none'}"
-                    ),
-                }
-            )
+            graph_analysis = self.graph.analyze(message)
+            if graph_analysis["all_affected"]:
+                messages.append(
+                    {
+                        "role": "system",
+                        "content": (
+                            "Service dependency blast radius:\n"
+                            f"- Direct services: {', '.join(graph_analysis['direct_services'])}\n"
+                            f"- Indirect affected services: {', '.join(graph_analysis['indirect_services']) or 'none'}\n"
+                            f"- Related incident IDs in graph: {', '.join(graph_analysis['related_records']) or 'none'}"
+                        ),
+                    }
+                )
 
         messages.append({"role": "user", "content": message})
 
@@ -385,7 +402,20 @@ class FaultLineAgent:
         if data["ungrounded_citations"]:
             data["confidence"] = min(data["confidence"], 40)
 
-        twin = simulate_deployment(message, graph_analysis, recalled_hits)
+        twin = (
+            simulate_deployment(message, graph_analysis, recalled_hits)
+            if memory_on
+            else {
+                "is_simulated": True,
+                "label": "STATELESS BASELINE (Digital Twin disabled when Memory is OFF)",
+                "risk_level": "UNKNOWN",
+                "baseline_metrics": {"p99_latency_ms": 220, "error_rate_pct": 0.2, "saturation_pct": 38},
+                "projected_metrics": {"p99_latency_ms": 220, "error_rate_pct": 0.2, "saturation_pct": 38},
+                "affected_services": [],
+                "failure_modes": [],
+                "recovery_scenarios": [],
+            }
+        )
         council = build_council_report(
             message=message,
             memory_on=memory_on,
@@ -395,6 +425,11 @@ class FaultLineAgent:
             llm_data=data,
         )
         data["verdict"] = council["final_verdict"]
+        conf_info = council["confidence"]
+        data["confidence"] = conf_info["score"]
+        data["confidence_label"] = conf_info["label"]
+        data["confidence_formula"] = conf_info["formula"]
+        data["confidence_breakdown"] = conf_info["breakdown"]
         if not data["safe_steps"] and council["safe_steps"]:
             data["safe_steps"] = council["safe_steps"]
 

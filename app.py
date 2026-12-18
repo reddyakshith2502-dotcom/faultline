@@ -151,19 +151,29 @@ def compare_cold_vs_memory(body: CompareIn):
             "warm_verdict": warm["verdict"],
             "citations_unlocked": warm.get("grounded_citations") or [],
             "risk_caught_by_memory": warm["verdict"] == "BLOCK" and cold["verdict"] != "BLOCK",
+            "baseline_scope": "Prompt only (no Hindsight history, service graph, or policies)",
         },
     }
 
 
 @app.post("/api/seed")
 def seed_history(body: SeedIn | None = None):
-    """Ingest the operational dataset into the target Hindsight memory bank."""
+    """Ingest missing operational records idempotently into Hindsight and return live counts."""
     try:
         target_bank = (body.bank_id if body and body.bank_id else memory.bank_id).strip() or BASE_BANK
-        count = seed(memory, bank_id=target_bank)
+        retained = seed(memory, bank_id=target_bank)
+        live = memory.counts(bank_id=target_bank)
         with _lock:
-            _seeded_banks[target_bank] = count
-        return {"retained": count, "bank": target_bank}
+            prev = _seeded_banks.get(target_bank, 0)
+            rec_count = live["records"] or max(prev, retained)
+            _seeded_banks[target_bank] = rec_count
+        return {
+            "retained": retained,
+            "records": rec_count,
+            "facts": live["facts"],
+            "already_seeded": retained == 0 and rec_count >= len(_RECORDS),
+            "bank": target_bank,
+        }
     except Exception as exc:
         logger.warning("Seeding failed: %s", exc)
         return JSONResponse({"error": str(exc)}, status_code=502)
@@ -230,12 +240,16 @@ def list_incidents(kind: str | None = Query(default=None)):
 
 @app.get("/api/status")
 def status(bank_id: str | None = Query(default=None)):
-    """Return active bank, seeded count, dataset size, and available Groq models."""
+    """Return active bank, live Hindsight record & fact counts, and available Groq models."""
+    target_bank = (bank_id or memory.bank_id).strip() or BASE_BANK
+    live = memory.counts(bank_id=target_bank)
     with _lock:
-        target_bank = (bank_id or memory.bank_id).strip() or BASE_BANK
+        rec_count = live["records"] or _seeded_banks.get(target_bank, 0)
         return {
             "bank": target_bank,
-            "seeded": _seeded_banks.get(target_bank, 0),
+            "seeded": rec_count,
+            "records": rec_count,
+            "facts": live["facts"],
             "dataset_size": len(_RECORDS),
             "model": agent.models[0],
             "models": agent.models,

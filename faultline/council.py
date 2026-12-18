@@ -91,6 +91,75 @@ def _follows_safe_rollout(message: str) -> bool:
     return has_canary or (has_warm and "skip" not in lower) or has_safe_order or has_throttle
 
 
+def compute_confidence(
+    *,
+    memory_on: bool,
+    llm_confidence: int,
+    grounded_citations: list[str],
+    ungrounded_citations: list[str],
+    policies: list[dict[str, str]],
+    council_agents: list[dict[str, Any]],
+    final_verdict: str,
+    safe_pattern: bool,
+) -> dict[str, Any]:
+    """Compute a deterministic, evidence-backed confidence score with full math breakdown."""
+    if not memory_on:
+        est = max(25, min(55, int(llm_confidence or 45)))
+        return {
+            "score": est,
+            "label": "Stateless Baseline Estimate",
+            "formula": "Prompt-only estimate capped at 55% (no Hindsight history, service graph, or policies)",
+            "breakdown": {
+                "base": est,
+                "grounded_citations_pts": 0,
+                "policy_or_safe_pts": 0,
+                "council_alignment_pts": 0,
+                "penalty": "Capped at 55% without institutional memory",
+            },
+        }
+
+    base = 45
+    unique_grounded = len(set(grounded_citations))
+    citation_pts = min(30, unique_grounded * 15)
+    policy_pts = 15 if (policies or safe_pattern) else 0
+
+    match_stances = {final_verdict}
+    if final_verdict == "BLOCK":
+        match_stances |= {"ALERT", "CRITICAL"}
+    elif final_verdict == "WARN":
+        match_stances |= {"HIGH", "MEDIUM"}
+    elif final_verdict == "APPROVE":
+        match_stances |= {"CLEAR", "LOW"}
+
+    agree_count = sum(1 for a in council_agents if a.get("stance") in match_stances)
+    council_pts = 8 if agree_count >= 3 else (4 if agree_count >= 2 else 0)
+
+    total = min(98, base + citation_pts + policy_pts + council_pts)
+    penalty = None
+    if ungrounded_citations:
+        total = min(total, 40)
+        penalty = f"Capped at 40% ({len(ungrounded_citations)} ungrounded citation)"
+
+    parts = [f"{base} base", f"{citation_pts} citations ({unique_grounded})"]
+    if policy_pts:
+        parts.append(f"{policy_pts} policy/safe-rule")
+    if council_pts:
+        parts.append(f"{council_pts} council ({agree_count}/5)")
+
+    return {
+        "score": total,
+        "label": "Grounded Evidence Score",
+        "formula": " + ".join(parts) + f" = {total}%",
+        "breakdown": {
+            "base": base,
+            "grounded_citations_pts": citation_pts,
+            "policy_or_safe_pts": policy_pts,
+            "council_alignment_pts": council_pts,
+            "penalty": penalty,
+        },
+    }
+
+
 def build_council_report(
     message: str,
     memory_on: bool,
@@ -101,7 +170,7 @@ def build_council_report(
 ) -> dict[str, Any]:
     """Assemble the 5 specialized council agent assessments and consolidated evidence gate."""
     grounded = llm_data.get("grounded_citations") or []
-    policies = evaluate_policies(message, recalled_hits, twin)
+    policies = evaluate_policies(message, recalled_hits, twin) if memory_on else []
     direct = graph_analysis.get("direct_services") or []
     indirect = graph_analysis.get("indirect_services") or []
     proj = twin.get("projected_metrics") or {}
@@ -113,7 +182,7 @@ def build_council_report(
     elif recalled_hits:
         mem_stance = "ALERT" if grounded else "INFO"
         mem_summary = (
-            f"Recalled {len(recalled_hits)} Hindsight record(s)"
+            f"Recalled {len(recalled_hits)} Hindsight fact(s)"
             + (f" citing {', '.join(grounded)}." if grounded else ".")
         )
     else:
@@ -121,7 +190,10 @@ def build_council_report(
         mem_summary = "Hindsight bank queried; no matching past outage found."
 
     # 2. Dependency Analysis Agent
-    if indirect:
+    if not memory_on:
+        dep_stance = "ABSTAIN"
+        dep_summary = "Disabled in stateless baseline (zero internal service topology provided)."
+    elif indirect:
         dep_stance = "ALERT" if len(indirect) >= 3 else "WARN"
         dep_summary = (
             f"Direct: {', '.join(direct)}. Indirect blast radius ({len(indirect)}): "
@@ -139,33 +211,42 @@ def build_council_report(
     risk_summary = (llm_data.get("reply") or "").strip()
 
     # 4. Simulation Agent (Digital Twin)
-    twin_risk = twin.get("risk_level", "LOW")
-    twin_stance = "BLOCK" if twin_risk == "CRITICAL" else ("WARN" if twin_risk in {"HIGH", "MEDIUM"} else "APPROVE")
-    twin_summary = (
-        f"Simulated {twin_risk} risk: p99 {proj.get('p99_latency_ms', 0)} ms, "
-        f"errors {proj.get('error_rate_pct', 0)}%, saturation {proj.get('saturation_pct', 0)}%."
-    )
+    if not memory_on:
+        twin_stance = "ABSTAIN"
+        twin_summary = "Disabled in stateless baseline (prompt-only LLM evaluation)."
+    else:
+        twin_risk = twin.get("risk_level", "LOW")
+        twin_stance = "BLOCK" if twin_risk == "CRITICAL" else ("WARN" if twin_risk in {"HIGH", "MEDIUM"} else "APPROVE")
+        twin_summary = (
+            f"Simulated {twin_risk} risk: p99 {proj.get('p99_latency_ms', 0)} ms, "
+            f"errors {proj.get('error_rate_pct', 0)}%, saturation {proj.get('saturation_pct', 0)}%."
+        )
 
     # 5. Compliance & Recovery Agent
     blocking_policies = [p for p in policies if p["severity"] == "BLOCK"]
-    safe_pattern = _follows_safe_rollout(message)
-    comp_stance = "BLOCK" if blocking_policies else ("WARN" if policies else "APPROVE")
-    recovery_steps = llm_data.get("safe_steps") or [
-        s["steps"] for s in (twin.get("recovery_scenarios") or [])
-    ]
-    if policies:
-        comp_summary = f"{len(policies)} policy check(s) triggered ({', '.join(p['policy_id'] for p in policies)})."
-    elif safe_pattern:
-        comp_summary = "Verified safe-rollout safeguards present (warm-up / canary / ordering); compliant."
+    safe_pattern = _follows_safe_rollout(message) if memory_on else False
+    if not memory_on:
+        comp_stance = "ABSTAIN"
+        comp_summary = "Disabled in stateless baseline (no internal deployment policies loaded)."
+        recovery_steps = llm_data.get("safe_steps") or []
     else:
-        comp_summary = "No blocking policy violations; standard progressive canary recommended."
+        comp_stance = "BLOCK" if blocking_policies else ("WARN" if policies else "APPROVE")
+        recovery_steps = llm_data.get("safe_steps") or [
+            s["steps"] for s in (twin.get("recovery_scenarios") or [])
+        ]
+        if policies:
+            comp_summary = f"{len(policies)} policy check(s) triggered ({', '.join(p['policy_id'] for p in policies)})."
+        elif safe_pattern:
+            comp_summary = "Verified safe-rollout safeguards present (warm-up / canary / ordering); compliant."
+        else:
+            comp_summary = "No blocking policy violations; standard progressive canary recommended."
 
     # Consolidate verdict: escalate WARN -> BLOCK only when blocking policies + grounded evidence match;
     # honor APPROVE when zero blocking/warning policies fire and safe-rollout safeguards are present.
     final_verdict = risk_verdict
     if memory_on and blocking_policies and grounded and final_verdict != "BLOCK":
         final_verdict = "BLOCK"
-    elif not policies and safe_pattern and final_verdict == "INFO":
+    elif memory_on and not policies and safe_pattern and final_verdict == "INFO":
         final_verdict = "APPROVE"
 
     agents = [
@@ -199,7 +280,7 @@ def build_council_report(
             "role": "Simulated production latency, error & saturation model",
             "stance": twin_stance,
             "summary": twin_summary,
-            "evidence": twin.get("failure_modes") or [],
+            "evidence": (twin.get("failure_modes") or []) if memory_on else [],
         },
         {
             "id": "compliance",
@@ -211,8 +292,20 @@ def build_council_report(
         },
     ]
 
+    conf = compute_confidence(
+        memory_on=memory_on,
+        llm_confidence=int(llm_data.get("confidence", 0) or 0),
+        grounded_citations=grounded,
+        ungrounded_citations=llm_data.get("ungrounded_citations") or [],
+        policies=policies,
+        council_agents=agents,
+        final_verdict=final_verdict,
+        safe_pattern=safe_pattern,
+    )
+
     return {
         "final_verdict": final_verdict,
+        "confidence": conf,
         "agents": agents,
         "policies": policies,
         "safe_steps": recovery_steps,

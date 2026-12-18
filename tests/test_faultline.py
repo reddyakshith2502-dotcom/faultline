@@ -41,6 +41,14 @@ class FakeHindsightClient:
             self.retained.append({"bank_id": bank_id, **item})
         return {"count": len(items)}
 
+    def list_documents(self, bank_id, **_kwargs):
+        doc_ids = [item.get("document_id") for item in self.retained if item.get("bank_id") == bank_id and item.get("document_id")]
+        return SimpleNamespace(total=len(set(doc_ids)), items=[SimpleNamespace(id=d) for d in set(doc_ids)])
+
+    def list_memories(self, bank_id, **_kwargs):
+        count = sum(1 for item in self.retained if item.get("bank_id") == bank_id)
+        return SimpleNamespace(total=count, items=[])
+
     def recall(self, bank_id, query, **_kwargs):
         self.recall_calls.append((bank_id, query))
         return SimpleNamespace(results=self.canned_results)
@@ -82,11 +90,13 @@ class TestExtractJson(unittest.TestCase):
 
 
 class TestMemoryAndSeeding(unittest.TestCase):
-    def test_batch_seed_retains_all_records(self):
+    def test_batch_seed_retains_all_records_idempotently(self):
         client = FakeHindsightClient()
         memory = Memory(client=client, bank_id="test-bank")
-        count = seed(memory)
-        self.assertEqual(count, 14)
+        first = seed(memory)
+        second = seed(memory)
+        self.assertEqual(first, 14)
+        self.assertEqual(second, 0)
         self.assertEqual(len(client.retained), 14)
         self.assertTrue(any("INC-2041" in item["content"] for item in client.retained))
 
@@ -165,24 +175,32 @@ class TestFaultLineAgent(unittest.TestCase):
         self.assertEqual(res["confidence"], 40)
         self.assertIn("timing", res["trace"])
 
-    def test_cold_mode_skips_memory_and_tools(self):
+    def test_cold_mode_skips_memory_graph_and_tools(self):
         client = FakeHindsightClient()
         memory = Memory(client=client, bank_id="test-bank")
 
         seen_tools = []
+        seen_prompts = []
 
         def handler(**kwargs):
             seen_tools.append(kwargs.get("tools"))
+            seen_prompts.append(kwargs.get("messages"))
             return _msg_response(
-                json.dumps({"reply": "Watch metrics.", "verdict": "WARN", "confidence": 65, "citations": [], "safe_steps": []})
+                json.dumps({"reply": "Watch metrics.", "verdict": "WARN", "confidence": 85, "citations": [], "safe_steps": []})
             )
 
         agent = FaultLineAgent(memory=memory, llm=FakeLLM(handler))
-        res = agent.run("s1", "skip cache warm-up", memory_on=False)
+        res = agent.run("s1", "Deploy checkout-api and skip cache warm-up", memory_on=False)
 
         self.assertEqual(client.recall_calls, [])
         self.assertEqual(seen_tools, [None])
         self.assertEqual(res["verdict"], "WARN")
+        # Fair stateless mode must not leak internal service topology or incident IDs.
+        joined = json.dumps(seen_prompts[0])
+        self.assertNotIn("redis-catalog-cache", joined)
+        self.assertNotIn("INC-2041", joined)
+        self.assertLessEqual(res["confidence"], 55)
+        self.assertIn("Stateless", res["confidence_label"])
 
     def test_tool_use_failed_falls_back_cleanly(self):
         client = FakeHindsightClient()

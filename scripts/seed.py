@@ -36,11 +36,16 @@ def seed(
     memory: Memory | None = None,
     only_ids: set[str] | None = None,
     bank_id: str | None = None,
+    force: bool = False,
 ) -> int:
-    """Ensure the bank exists and retain all selected historical records in batch."""
+    """Ensure the bank exists and retain missing historical records idempotently."""
     memory = memory or Memory()
     target_bank = memory.ensure_bank(bank_id=bank_id)
     records = load_records(only_ids)
+    existing_ids = set() if force else memory.list_document_ids(bank_id=target_bank)
+    missing = [r for r in records if r["id"] not in existing_ids]
+    if not missing:
+        return 0
     items = [
         {
             "content": format_record(r),
@@ -48,10 +53,10 @@ def seed(
             "document_id": r["id"],
             "tags": [r["kind"]],
         }
-        for r in records
+        for r in missing
     ]
     count = memory.retain_batch(items, bank_id=target_bank)
-    for r in records:
+    for r in missing:
         print(f"retained {r['id']}: {r['title']}")
     return count
 
