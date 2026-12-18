@@ -31,8 +31,9 @@ Verdict calibration (use ALL verdicts accurately, never default to BLOCK unneces
 - BLOCK: The proposed change directly repeats a known incident/rollback trigger (e.g. skipping cache warm-up, raising pgbouncer pool to 400, deploying billing-webhooks before auth-service, Friday unattended checkout deploy, or raw 100% TLS/reindex cutover). Cite the exact recalled record ID (e.g. INC-2041).
 
 Rules:
-- Only cite record IDs that appear in the recalled memories. Never invent incidents, numbers or IDs.
-- In "citations", put ONLY short record IDs (e.g. ["CHG-0955", "COUP-019"]), never full fact sentences.
+- Stay focused ONLY on the engineer's actual change and affected services. Do NOT add off-topic advice or policies (never mention Friday 15:00 UTC / CHG-0931 unless the engineer asks about Friday or a release day/time).
+- Only cite record IDs that appear in the recalled memories. Never invent incidents, numbers or IDs. If Hindsight recalled "(no relevant memories)", state honestly that memory has no relevant history for this change and do NOT invent incidents.
+- In "citations", put ONLY short record IDs (e.g. ["CHG-0955", "COUP-019"]), never full fact sentences. Every ID referenced in "reply" or "safe_steps" MUST be listed in "citations".
 - Cite EVERY recalled record ID whose rule, constraint, or metric you rely on (e.g., if mentioning the catalog-warm 01:30 / 02:40 UTC schedule or inventory-sync collision, cite COUP-019 in "citations" alongside CHG-0955).
 - Preserve time windows accurately: COUP-019 requires catalog-warm at 01:30 UTC (before the 02:00 UTC inventory-sync) or after 02:40 UTC — NEVER write ">=01:30 UTC" or say 01:30 is after inventory-sync.
 - Prefer remediation steps with the best historical success rate over textbook order.
@@ -431,10 +432,30 @@ class FaultLineAgent:
         steps = data.get("safe_steps")
         cleaned_steps = [_fix_schedule_phrasing(str(s)) for s in steps] if isinstance(steps, list) else []
         cleaned_reply = _fix_schedule_phrasing(str(data.get("reply") or ""))
+
+        # Drop unrequested Friday/CHG-0931 deployment-window filler unless user asked about Friday/evening.
+        msg_lower = (message or "").lower()
+        asked_window = any(w in msg_lower for w in ("friday", "15:00", "17:00", "evening", "weekend"))
+        if not asked_window:
+            cleaned_steps = [
+                s for s in cleaned_steps
+                if "friday" not in s.lower() and "15:00" not in s.lower() and "CHG-0931" not in s
+            ]
+            cleaned_reply = re.sub(
+                r"[^.]*(?:friday|15:00\s*utc|chg-0931)[^.]*\.",
+                "",
+                cleaned_reply,
+                flags=re.I,
+            ).strip()
         data["reply"] = cleaned_reply
 
-        combined_text = (cleaned_reply + " " + " ".join(cleaned_steps)).lower()
-        uses_sync_window = any(k in combined_text for k in ("inventory-sync", "01:30", "02:40"))
+        # Align citations honestly with every record ID mentioned anywhere in the reply or steps.
+        combined_text = cleaned_reply + " " + " ".join(cleaned_steps)
+        for inline_id in ID_RE.findall(combined_text):
+            if inline_id not in cited:
+                cited.append(inline_id)
+
+        uses_sync_window = any(k in combined_text.lower() for k in ("inventory-sync", "01:30", "02:40"))
         if memory_on and "COUP-019" in recalled_ids and uses_sync_window and "COUP-019" not in cited:
             cited.append("COUP-019")
 

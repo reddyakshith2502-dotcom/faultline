@@ -12,6 +12,36 @@ logger = logging.getLogger("faultline.memory")
 
 ID_RE = re.compile(r"\b(?:INC|CHG|COUP|RB)-\d+\b")
 
+# Generic DevOps boilerplate words excluded when testing domain relevance of Hindsight hits.
+_STOP_WORDS = frozenset(
+    {
+        "the", "and", "for", "with", "from", "that", "this", "into", "onto", "after", "before",
+        "until", "above", "below", "over", "under", "right", "just", "then", "also", "only",
+        "deploy", "deployment", "deploys", "release", "rollout", "plan", "planned", "ship",
+        "shipping", "hotfix", "change", "changes", "update", "updated", "create", "increase",
+        "raise", "skip", "skipped", "service", "services", "server", "production", "prod",
+        "prod-env", "staging", "brand", "brand-new", "new", "using", "check", "risk",
+        "metrics", "monitor", "monitoring", "enabled", "healthcheck", "ready", "readyz",
+        "status", "traffic", "current", "first", "second", "step", "minutes", "minute",
+        "hour", "hours", "percent", "worker", "containers", "container", "version",
+    }
+)
+
+
+def _domain_tokens(text: str) -> set[str]:
+    """Extract meaningful technical, service, and operation tokens (minus boilerplate)."""
+    tokens = set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+|[a-z]{3,}", (text or "").lower()))
+    expanded: set[str] = set()
+    for tok in tokens:
+        if tok in _STOP_WORDS:
+            continue
+        expanded.add(tok)
+        if "-" in tok:
+            for part in tok.split("-"):
+                if len(part) >= 3 and part not in _STOP_WORDS:
+                    expanded.add(part)
+    return expanded
+
 
 def _core_fact_key(text: str) -> str:
     """Normalize a Hindsight fact into its canonical sentence stem for duplicate removal."""
@@ -175,7 +205,13 @@ class Memory:
         except TypeError:
             res = self.client.recall(bank_id=target, query=clean_query)
 
-        entries: list[dict[str, Any]] = []
+        kept: list[dict[str, Any]] = []
+        kept_stems: list[str] = []
+        q_tokens = _domain_tokens(clean_query)
+        has_any_scores = any(getattr(r, "scores", None) is not None for r in (getattr(res, "results", []) or []))
+
+        raw_map = {id(r): r for r in (getattr(res, "results", []) or [])}
+        scored_entries: list[tuple[float, dict[str, Any]]] = []
         for record in getattr(res, "results", []) or []:
             text = getattr(record, "text", "") or ""
             stem = _core_fact_key(text)
@@ -183,21 +219,38 @@ class Memory:
                 continue
             doc_id = getattr(record, "document_id", "") or ""
             ids = sorted(set(ID_RE.findall(text) or ID_RE.findall(doc_id)))
-            entries.append(
-                {
-                    "text": text,
-                    "type": getattr(record, "type", None),
-                    "context": getattr(record, "context", None),
-                    "incident_ids": ids,
-                    "_stem": stem,
-                }
+            scores = getattr(record, "scores", None)
+            kw_score = float(getattr(scores, "keyword", 0.0) or 0.0) if scores is not None else 0.0
+            sem_score = float(getattr(scores, "semantic", 0.0) or 0.0) if scores is not None else 0.0
+            hit_tokens = _domain_tokens(text + " " + (getattr(record, "context", "") or ""))
+            overlap = q_tokens & hit_tokens
+
+            # Filter out noise when real Hindsight scores are present (e.g., novel/unseen services).
+            if has_any_scores:
+                strong_kw = kw_score >= 4.0
+                strong_sem_and_overlap = bool(overlap) and (sem_score >= 0.62 or kw_score >= 2.2)
+                if not (strong_kw or strong_sem_and_overlap):
+                    continue
+
+            relevance = "direct" if (len(overlap) >= 2 or kw_score >= 6.0) else "related"
+            rel_rank = (len(overlap) * 4.0) + kw_score + (sem_score * 5.0)
+            scored_entries.append(
+                (
+                    rel_rank,
+                    {
+                        "text": text,
+                        "type": getattr(record, "type", None),
+                        "context": getattr(record, "context", None),
+                        "incident_ids": ids,
+                        "relevance": relevance,
+                        "_stem": stem,
+                    },
+                )
             )
 
-        # Put ID-tagged world facts before untagged observation summaries so duplicates collapse into the ID record.
-        entries.sort(key=lambda e: (not bool(e["incident_ids"]), -len(e["text"])))
-        kept: list[dict[str, Any]] = []
-        kept_stems: list[str] = []
-        for entry in entries:
+        # Put higher-relevance, ID-tagged world facts first so duplicates collapse cleanly into the ID card.
+        scored_entries.sort(key=lambda pair: (bool(pair[1]["incident_ids"]), pair[0], len(pair[1]["text"])), reverse=True)
+        for _rank, entry in scored_entries:
             stem = entry.pop("_stem")
             is_dup = any(
                 stem == s or (len(stem) >= 32 and len(s) >= 32 and (s.startswith(stem) or stem.startswith(s)))
@@ -207,4 +260,6 @@ class Memory:
                 continue
             kept_stems.append(stem)
             kept.append(entry)
+            if len(kept) >= 12:
+                break
         return kept

@@ -136,6 +136,21 @@ class TestMemoryAndSeeding(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["incident_ids"], ["CHG-0955"])
 
+    def test_low_relevance_scores_filtered_for_unseen_service(self):
+        client = FakeHindsightClient()
+        client.canned_results = [
+            SimpleNamespace(
+                text="[INC-2071] Required process for payments-gateway TLS config change.",
+                type="world",
+                context="incident record for payments-gateway",
+                document_id="INC-2071",
+                scores=SimpleNamespace(semantic=0.56, keyword=1.4),
+            )
+        ]
+        memory = Memory(client=client, bank_id="test-bank")
+        hits = memory.recall("Deploy a brand-new pdf-invoice-worker v1.0 with healthcheck /readyz")
+        self.assertEqual(hits, [])
+
     def test_format_record_contains_expected_fields(self):
         text = format_record(
             {
@@ -488,6 +503,44 @@ class TestFaultLine2Features(unittest.TestCase):
         self.assertIn("COUP-019", res["grounded_citations"])
         mem_agent = next(a for a in res["council"] if a["id"] == "memory")
         self.assertEqual(mem_agent["stance"], "APPROVE")
+
+    def test_unrequested_friday_dropped_and_inline_ids_synced(self):
+        client = FakeHindsightClient()
+        client.canned_results = [
+            SimpleNamespace(
+                text="[INC-2080] Redis eviction policy change logged users out on redis-sessions.",
+                type="world",
+                context="incident",
+                document_id="INC-2080",
+            ),
+            SimpleNamespace(
+                text="[CHG-0931] No Friday checkout-api deploys after 15:00 UTC.",
+                type="world",
+                context="change",
+                document_id="CHG-0931",
+            ),
+        ]
+        memory = Memory(client=client, bank_id="test-bank")
+        agent = FaultLineAgent(
+            memory=memory,
+            llm=FakeLLM(
+                lambda **_kw: _msg_response(
+                    json.dumps(
+                        {
+                            "reply": "Audit keys without TTL per INC-2080 before increasing TTL.",
+                            "verdict": "WARN",
+                            "confidence": 80,
+                            "citations": [],
+                            "safe_steps": ["Check TTLs per INC-2080", "Do not ship Friday after 15:00 UTC per CHG-0931"],
+                        }
+                    )
+                )
+            ),
+        )
+        res = agent.run("s-custom", "Increase Redis session TTL from 30 minutes to 24 hours on checkout-api.", memory_on=True)
+        self.assertIn("INC-2080", res["grounded_citations"])
+        self.assertNotIn("CHG-0931", res["grounded_citations"])
+        self.assertFalse(any("Friday" in s for s in res["safe_steps"]))
 
 
 class TestBandFormatting(unittest.TestCase):

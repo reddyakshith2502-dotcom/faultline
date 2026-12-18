@@ -457,6 +457,7 @@ button#send:disabled{opacity:.55;cursor:wait}
 .stance.s-BLOCK,.stance.s-ALERT,.stance.s-CRITICAL{background:var(--block-bg);color:var(--block);border-color:var(--block-line)}
 .stance.s-WARN,.stance.s-HIGH,.stance.s-MEDIUM{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}
 .stance.s-APPROVE,.stance.s-CLEAR,.stance.s-LOW{background:var(--safe-bg);color:var(--safe);border-color:var(--safe-line)}
+.stance.s-RELATED{background:var(--surface-3);color:var(--muted);border-color:var(--line)}
 
 .metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .metric{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface-solid);box-shadow:var(--elev-card)}
@@ -1381,23 +1382,27 @@ function renderTab() {
         const ids = h.incident_ids || [];
         const isCited = ids.some(i => cited.has(i));
         let cardCls = '';
-        let badgeTxt = '';
+        let badgeTxt = 'RELATED';
+        let badgeCls = 's-RELATED';
         if (isCited) {
           const isSafeRec = ids.some(i => SAFE_REC.has(i)) || (v === 'APPROVE' && !ids.some(i => i.startsWith('INC-') || i.startsWith('COUP-')));
           const isCoupling = ids.some(i => i.startsWith('COUP-')) && !ids.some(i => i.startsWith('INC-'));
           if (isSafeRec) {
             cardCls = 'cited-safe';
             badgeTxt = 'SAFE PATTERN';
+            badgeCls = 's-APPROVE';
           } else if (isCoupling) {
             cardCls = 'cited-warn';
             badgeTxt = 'CONSTRAINT';
+            badgeCls = 's-WARN';
           } else {
             cardCls = 'cited-risk';
             badgeTxt = 'INCIDENT MATCH';
+            badgeCls = 's-BLOCK';
           }
         }
         html += `<div class="card ${cardCls}">
-          <div class="card-head"><span>${ids.map(esc).join(' ') || 'Memory'}</span><span>${badgeTxt}</span></div>
+          <div class="card-head"><span>${ids.map(esc).join(' ') || 'Memory'}</span><span class="stance ${badgeCls}">${badgeTxt}</span></div>
           ${esc(h.text)}
         </div>`;
       });
