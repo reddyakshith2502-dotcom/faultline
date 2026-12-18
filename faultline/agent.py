@@ -210,6 +210,7 @@ class FaultLineAgent:
             os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             os.getenv("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b"),
             "openai/gpt-oss-20b",
+            "openai/gpt-oss-safeguard-20b",
         ]
         self.history: dict[str, list[dict[str, str]]] = {}
 
@@ -260,7 +261,7 @@ class FaultLineAgent:
                             m_wait = re.search(r"try again in\s+([0-9.]+)s", err_s)
                             if m_wait:
                                 w = float(m_wait.group(1))
-                                if w <= 5.5:
+                                if w <= 12.5:
                                     saw_short_rate_limit = True
                                     retry_wait = max(retry_wait, w)
                             break
@@ -274,7 +275,7 @@ class FaultLineAgent:
                         else:
                             break
             if pass_idx == 0 and saw_short_rate_limit:
-                time.sleep(min(5.5, retry_wait + 0.4))
+                time.sleep(min(12.5, retry_wait + 0.5))
                 continue
             break
         raise RuntimeError(f"LLM unavailable: {last_err}")
