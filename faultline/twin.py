@@ -40,18 +40,19 @@ def simulate_deployment(
             failure_modes.append("Restarting checkout-api pods worsens cold-cache load (RB-031)")
         recovery_scenarios.append(
             {
-                "scenario": "Pre-warm catalog cache + staged canary",
-                "steps": "Run catalog-warm --top 50000 (>90% hit ratio), then canary 5% -> 25% -> 100%",
+                "scenario": "Block cold deploy & run pre-warm canary",
+                "steps": "Do not proceed with deploy. Run catalog-warm --top 50000 (>90% hit ratio), then canary 5% -> 25% -> 100%.",
                 "expected_ttr": "Preventive (0m downtime)",
             }
         )
-        recovery_scenarios.append(
-            {
-                "scenario": "Emergency rollback if shipped cold",
-                "steps": "Enable catalog lookup circuit breaker and roll back checkout-api immediately",
-                "expected_ttr": "~19m historical recovery",
-            }
-        )
+        if any(k in lower for k in ("spiked", "outage", "incident", "latency", "5xx")):
+            recovery_scenarios.append(
+                {
+                    "scenario": "Live triage if already shipped cold",
+                    "steps": "Enable catalog lookup circuit breaker, add catalog-pg read replicas, then warm cache before pod restarts.",
+                    "expected_ttr": "~19m historical recovery",
+                }
+            )
 
     if ("pgbouncer" in lower or "pool" in lower) and ("400" in lower or "bump" in lower or "increase" in lower):
         projected["p99_latency_ms"] = max(projected["p99_latency_ms"], 3200)

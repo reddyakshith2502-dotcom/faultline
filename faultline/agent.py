@@ -32,6 +32,7 @@ Verdict calibration (use ALL verdicts accurately, never default to BLOCK unneces
 
 Rules:
 - Stay focused ONLY on the engineer's actual change and affected services. Do NOT add off-topic advice or policies (never mention Friday 15:00 UTC / CHG-0931 unless the engineer asks about Friday or a release day/time).
+- Keep "reply" under 60 words and include 2 to 5 concise "safe_steps" (each under 20 words).
 - Only cite record IDs that appear in the recalled memories. Never invent incidents, numbers or IDs. If Hindsight recalled "(no relevant memories)", state honestly that memory has no relevant history for this change and do NOT invent incidents.
 - In "citations", put ONLY short record IDs (e.g. ["CHG-0955", "COUP-019"]), never full fact sentences. Every ID referenced in "reply" or "safe_steps" MUST be listed in "citations".
 - Cite EVERY recalled record ID whose rule, constraint, or metric you rely on (e.g., if mentioning the catalog-warm 01:30 / 02:40 UTC schedule or inventory-sync collision, cite COUP-019 in "citations" alongside CHG-0955).
@@ -49,6 +50,7 @@ Rules:
 SYSTEM_COLD = """You are a stateless DevOps assistant reviewing a proposed change or incident.
 You have NO access to institutional history, NO internal service dependency graph, and NO internal runbooks or service names beyond what the user explicitly writes in their message.
 Give concise general best-practice advice referencing ONLY services/terms mentioned in the prompt itself.
+Keep "reply" under 60 words and include at most 5 "safe_steps" (each under 20 words).
 Respond with ONLY a JSON object:
 {"reply": "<answer>", "verdict": "APPROVE" | "WARN" | "INFO", "confidence": <0-100>, "citations": [], "safe_steps": []}"""
 
@@ -106,21 +108,74 @@ def _fix_schedule_phrasing(text: str) -> str:
 
 
 def _extract_json(text: str) -> dict[str, Any] | None:
-    """Parse JSON from model output, stripping reasoning tags and markdown code fences."""
+    """Parse JSON from model output: strict json.loads, then outer-brace extraction."""
     cleaned = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
     cleaned = re.sub(r"^```(?:json)?|```$", "", cleaned, flags=re.M).strip()
     try:
         parsed = json.loads(cleaned)
         return parsed if isinstance(parsed, dict) else None
     except Exception:
-        match = re.search(r"\{.*\}", cleaned, flags=re.S)
-        if not match:
+        start, end = cleaned.find("{"), cleaned.rfind("}")
+        if start == -1 or end <= start:
             return None
         try:
-            parsed = json.loads(match.group(0))
+            parsed = json.loads(cleaned[start : end + 1])
             return parsed if isinstance(parsed, dict) else None
         except Exception:
             return None
+
+
+def _unescape_json_str(raw_s: str) -> str:
+    try:
+        return json.loads(f'"{raw_s}"')
+    except Exception:
+        return raw_s.replace('\\"', '"').replace("\\n", " ").strip()
+
+
+def _recover_partial_json(text: str) -> dict[str, Any] | None:
+    """Recover structured fields via regex when model output truncated before closing JSON."""
+    cleaned = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+    m_reply = re.search(r'"reply"\s*:\s*"((?:\\.|[^"\\])*)"', cleaned, flags=re.S)
+    if not m_reply:
+        m_reply = re.search(r'"reply"\s*:\s*"((?:\\.|[^"\\]+)*)$', cleaned, flags=re.S)
+    if not m_reply:
+        return None
+
+    reply_text = _unescape_json_str(m_reply.group(1)).strip()
+    if not reply_text:
+        return None
+
+    verdict = "INFO"
+    m_verdict = re.search(r'"verdict"\s*:\s*"([A-Za-z]+)"', cleaned)
+    if m_verdict and m_verdict.group(1).upper() in VALID_VERDICTS:
+        verdict = m_verdict.group(1).upper()
+
+    confidence = 0
+    m_conf = re.search(r'"confidence"\s*:\s*(\d+)', cleaned)
+    if m_conf:
+        confidence = max(0, min(100, int(m_conf.group(1))))
+
+    citations: list[str] = []
+    m_cit = re.search(r'"citations"\s*:\s*\[([^\]]*)', cleaned, flags=re.S)
+    if m_cit:
+        citations = [_unescape_json_str(x) for x in re.findall(r'"((?:\\.|[^"\\])*)"', m_cit.group(1))]
+
+    safe_steps: list[str] = []
+    m_steps = re.search(r'"safe_steps"\s*:\s*\[(.*)$', cleaned, flags=re.S)
+    if m_steps:
+        safe_steps = [
+            _unescape_json_str(x).strip()
+            for x in re.findall(r'"((?:\\.|[^"\\])*)"', m_steps.group(1))
+            if _unescape_json_str(x).strip()
+        ]
+
+    return {
+        "reply": reply_text,
+        "verdict": verdict,
+        "confidence": confidence,
+        "citations": citations,
+        "safe_steps": safe_steps,
+    }
 
 
 def _normalize_query(query: str) -> str:
@@ -129,7 +184,7 @@ def _normalize_query(query: str) -> str:
 
 def _format_hits(hits: list[dict[str, Any]], empty_text: str) -> str:
     lines: list[str] = []
-    for hit in hits:
+    for hit in hits[:8]:
         ids = hit.get("incident_ids") or []
         text = hit.get("text") or ""
         prefix = f"[{', '.join(ids)}] " if ids and not any(rec_id in text for rec_id in ids) else ""
@@ -163,7 +218,7 @@ class FaultLineAgent:
             api_key = os.getenv("GROQ_API_KEY", "").strip()
             if not api_key:
                 raise RuntimeError("GROQ_API_KEY is not set in .env")
-            self._llm = Groq(api_key=api_key)
+            self._llm = Groq(api_key=api_key, timeout=20.0, max_retries=0)
         return self._llm
 
     def _chat(
@@ -179,23 +234,49 @@ class FaultLineAgent:
         if preferred_model:
             order = [preferred_model] + [m for m in self.models if m != preferred_model]
 
-        for model in order:
-            use_tools = tools
-            for _attempt in range(2):
-                try:
-                    kwargs: dict[str, Any] = {
-                        "model": model,
-                        "messages": messages,
-                        "temperature": 0.15,
-                        "max_tokens": 750,
-                    }
-                    if use_tools:
-                        kwargs.update(tools=use_tools, tool_choice="auto")
-                    return llm.chat.completions.create(**kwargs), model
-                except Exception as exc:  # tool_use_failed, rate limit, transient API error
-                    last_err = exc
-                    if use_tools and "tool_use_failed" in str(exc):
-                        use_tools = None
+        for pass_idx in range(2):
+            saw_short_rate_limit = False
+            retry_wait = 0.0
+            for model in order:
+                use_tools = tools
+                use_json_mode = tools is None
+                for _attempt in range(2):
+                    try:
+                        kwargs: dict[str, Any] = {
+                            "model": model,
+                            "messages": messages,
+                            "temperature": 0.15,
+                            "max_tokens": 1100,
+                        }
+                        if use_tools:
+                            kwargs.update(tools=use_tools, tool_choice="auto")
+                        elif use_json_mode:
+                            kwargs["response_format"] = {"type": "json_object"}
+                        return llm.chat.completions.create(**kwargs), model
+                    except Exception as exc:  # tool_use_failed, response_format unsupported, rate limit, timeout
+                        last_err = exc
+                        err_s = str(exc).lower()
+                        if "rate_limit" in err_s or "429" in err_s:
+                            m_wait = re.search(r"try again in\s+([0-9.]+)s", err_s)
+                            if m_wait:
+                                w = float(m_wait.group(1))
+                                if w <= 5.5:
+                                    saw_short_rate_limit = True
+                                    retry_wait = max(retry_wait, w)
+                            break
+                        if "timeout" in err_s or "timed out" in err_s:
+                            break
+                        if use_tools and "tool_use_failed" in err_s:
+                            use_tools = None
+                            use_json_mode = True
+                        elif use_json_mode and ("response_format" in err_s or "json_object" in err_s or "json mode" in err_s):
+                            use_json_mode = False
+                        else:
+                            break
+            if pass_idx == 0 and saw_short_rate_limit:
+                time.sleep(min(5.5, retry_wait + 0.4))
+                continue
+            break
         raise RuntimeError(f"LLM unavailable: {last_err}")
 
     def _recall_once(
@@ -315,6 +396,34 @@ class FaultLineAgent:
 
             trace["timing"]["llm_ms"] = round((time.perf_counter() - t_llm) * 1000)
             raw = msg.content or ""
+            data = _extract_json(raw)
+
+            # Retry once in forced JSON mode if model returned malformed/truncated JSON.
+            if data is None:
+                logger.info("Incomplete JSON from model %s; retrying in forced JSON mode.", trace["model"])
+                retry_msgs = messages + [
+                    {
+                        "role": "user",
+                        "content": (
+                            "Your previous JSON output was cut off or invalid. Retry once: output ONLY one complete "
+                            'JSON object {"reply": "<under 60 words>", "verdict": "BLOCK|WARN|APPROVE|INFO", '
+                            '"confidence": 85, "citations": [...], "safe_steps": ["<max 5 steps, under 20 words each>"]}.'
+                        ),
+                    }
+                ]
+                retry_resp, retry_model = self._chat(retry_msgs, tools=None, preferred_model=trace["model"])
+                trace["model"] = retry_model
+                raw_retry = retry_resp.choices[0].message.content or ""
+                data = _extract_json(raw_retry) or _recover_partial_json(raw_retry) or _recover_partial_json(raw)
+
+            if data is None:
+                looks_like_json = "{" in raw or '"reply"' in raw
+                clean_fallback = (
+                    "The council completed guardrail and twin checks, though the summary text could not be finalized cleanly."
+                    if looks_like_json or not raw.strip()
+                    else raw.strip()
+                )
+                data = {"reply": clean_fallback, "verdict": "INFO", "citations": [], "safe_steps": []}
         except Exception as exc:
             logger.warning("Agent run failed (bank=%s): %s", active_bank, exc)
             trace["errors"].append(str(exc))
@@ -330,7 +439,6 @@ class FaultLineAgent:
             )
 
         trace["timing"]["total_ms"] = round((time.perf_counter() - t_start) * 1000)
-        data = _extract_json(raw) or {"reply": raw.strip() or "No answer produced.", "verdict": "INFO"}
         result = self._finish(history_key, active_bank, memory_on, message, data, trace, graph_analysis)
         logger.info(
             "review bank=%s model=%s verdict=%s confidence=%s citations=%s total_ms=%s",

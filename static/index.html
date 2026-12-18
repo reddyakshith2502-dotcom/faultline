@@ -1418,7 +1418,7 @@ function renderTab() {
           method: 'POST', headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({prediction_id: d.prediction_id, reviewer: 'lead-engineer'})
         }).catch(() => {});
-        $('approveBox').innerHTML = `<span><strong>Approved:</strong> Safe rollout signed off for <code>${esc(d.prediction_id)}</code>.</span>`;
+        $('approveBox').innerHTML = `<span><strong>Safe Rollout Approved:</strong> You approved the safe rollout plan (<code>${esc(d.prediction_id)}</code>), not the original change.</span>`;
       };
     }
     return;

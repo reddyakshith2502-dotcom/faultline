@@ -260,13 +260,17 @@ def build_council_report(
         else:
             comp_summary = "No blocking policy violations; standard progressive canary recommended."
 
-    # Consolidate verdict: escalate WARN -> BLOCK only when blocking policies + grounded evidence match;
-    # honor APPROVE when zero blocking/warning policies fire and safe-rollout safeguards are present.
+    # Consolidate verdict across all 5 council agents & deterministic guardrails:
+    # - Blocking policy + grounded memory -> BLOCK
+    # - Verified safe rollout with LOW twin risk and zero violations -> APPROVE
+    # - Medium/High twin degradation risk when LLM was only INFO -> WARN
     final_verdict = risk_verdict
     if memory_on and blocking_policies and grounded and final_verdict != "BLOCK":
         final_verdict = "BLOCK"
-    elif memory_on and not policies and safe_pattern and final_verdict == "INFO":
+    elif memory_on and not policies and safe_pattern and not has_incident_cite and twin.get("risk_level") == "LOW":
         final_verdict = "APPROVE"
+    elif memory_on and not safe_pattern and final_verdict in {"INFO", "APPROVE"} and twin.get("risk_level") in {"MEDIUM", "HIGH", "CRITICAL"}:
+        final_verdict = "WARN"
 
     agents = [
         {

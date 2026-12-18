@@ -542,6 +542,56 @@ class TestFaultLine2Features(unittest.TestCase):
         self.assertNotIn("CHG-0931", res["grounded_citations"])
         self.assertFalse(any("Friday" in s for s in res["safe_steps"]))
 
+    def test_truncated_json_triggers_json_mode_retry_and_never_leaks_raw_json(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="test-bank")
+        calls = []
+
+        def handler(**kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                # Truncated mid-safe_steps JSON
+                return _msg_response(
+                    '{"reply": "Block due to INC-2041.", "verdict": "BLOCK", "safe_steps": ["Run warm-up", "if after 15'
+                )
+            return _msg_response(
+                json.dumps(
+                    {
+                        "reply": "Blocked to prevent cold cache stampede.",
+                        "verdict": "BLOCK",
+                        "confidence": 92,
+                        "citations": [],
+                        "safe_steps": ["Do not deploy cold", "Run catalog-warm", "Canary 5% -> 25% -> 100%"],
+                    }
+                )
+            )
+
+        agent = FaultLineAgent(memory=memory, llm=FakeLLM(handler))
+        res = agent.run("s-trunc", "Deploy checkout-api and skip cache warm-up", memory_on=True)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0].get("max_tokens"), 1100)
+        self.assertEqual(calls[1].get("response_format"), {"type": "json_object"})
+        self.assertNotIn('"reply"', res["reply"])
+        self.assertNotIn("{", res["reply"])
+        self.assertEqual(len(res["safe_steps"]), 3)
+
+    def test_double_truncation_recovers_reply_via_regex_without_raw_json(self):
+        client = FakeHindsightClient()
+        memory = Memory(client=client, bank_id="test-bank")
+
+        agent = FaultLineAgent(
+            memory=memory,
+            llm=FakeLLM(
+                lambda **_kw: _msg_response(
+                    '{"reply": "Recovered summary text without raw JSON.", "verdict": "WARN", "safe_steps": ["Step 1", "cut off...'
+                )
+            ),
+        )
+        res = agent.run("s-regex", "Deploy service", memory_on=False)
+        self.assertEqual(res["reply"], "Recovered summary text without raw JSON.")
+        self.assertEqual(res["safe_steps"], ["Step 1"])
+        self.assertNotIn("{", res["reply"])
+
 
 class TestBandFormatting(unittest.TestCase):
     def test_format_reply_renders_sections(self):
