@@ -146,10 +146,16 @@ def compute_confidence(
     if council_pts:
         parts.append(f"{council_pts} council ({agree_count}/5)")
 
+    formula = (
+        f"min(40, {' + '.join(parts)}) = {total}% (capped: ungrounded ID)"
+        if penalty
+        else " + ".join(parts) + f" = {total}%"
+    )
+
     return {
         "score": total,
         "label": "Grounded Evidence Score",
-        "formula": " + ".join(parts) + f" = {total}%",
+        "formula": formula,
         "breakdown": {
             "base": base,
             "grounded_citations_pts": citation_pts,

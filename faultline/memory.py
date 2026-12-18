@@ -12,6 +12,18 @@ logger = logging.getLogger("faultline.memory")
 
 ID_RE = re.compile(r"\b(?:INC|CHG|COUP|RB)-\d+\b")
 
+
+def _core_fact_key(text: str) -> str:
+    """Normalize a Hindsight fact into its canonical sentence stem for duplicate removal."""
+    norm = " ".join((text or "").lower().split())
+    stem = norm.split(" | ")[0].strip()
+    stem = re.sub(
+        r"\s+on\s+(?:\d{4}-\d{2}-\d{2}|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},\s*\d{4})\.?$",
+        "",
+        stem,
+    )
+    return stem.rstrip(".").strip()
+
 BANK_MISSION = (
     "I am a principal reliability engineer. I remember production incidents, "
     "risky shortcuts and what they broke, hidden service couplings, and which "
@@ -163,30 +175,36 @@ class Memory:
         except TypeError:
             res = self.client.recall(bank_id=target, query=clean_query)
 
-        deduped: dict[str, dict[str, Any]] = {}
-        order: list[str] = []
+        entries: list[dict[str, Any]] = []
         for record in getattr(res, "results", []) or []:
             text = getattr(record, "text", "") or ""
-            norm = " ".join(text.lower().split())
-            if not norm:
+            stem = _core_fact_key(text)
+            if not stem:
                 continue
-            core_norm = norm.split(" | ")[0].strip().rstrip(".")
             doc_id = getattr(record, "document_id", "") or ""
             ids = sorted(set(ID_RE.findall(text) or ID_RE.findall(doc_id)))
-            entry = {
-                "text": text,
-                "type": getattr(record, "type", None),
-                "context": getattr(record, "context", None),
-                "incident_ids": ids,
-            }
-            existing = deduped.get(core_norm)
-            if existing is None:
-                deduped[core_norm] = entry
-                order.append(core_norm)
-            else:
-                # Prefer the entry carrying an explicit incident/change/coupling ID or richer causal context.
-                existing_score = (bool(existing["incident_ids"]), len(existing["text"]))
-                new_score = (bool(ids), len(text))
-                if new_score > existing_score:
-                    deduped[core_norm] = entry
-        return [deduped[k] for k in order]
+            entries.append(
+                {
+                    "text": text,
+                    "type": getattr(record, "type", None),
+                    "context": getattr(record, "context", None),
+                    "incident_ids": ids,
+                    "_stem": stem,
+                }
+            )
+
+        # Put ID-tagged world facts before untagged observation summaries so duplicates collapse into the ID record.
+        entries.sort(key=lambda e: (not bool(e["incident_ids"]), -len(e["text"])))
+        kept: list[dict[str, Any]] = []
+        kept_stems: list[str] = []
+        for entry in entries:
+            stem = entry.pop("_stem")
+            is_dup = any(
+                stem == s or (len(stem) >= 32 and len(s) >= 32 and (s.startswith(stem) or stem.startswith(s)))
+                for s in kept_stems
+            )
+            if is_dup:
+                continue
+            kept_stems.append(stem)
+            kept.append(entry)
+        return kept

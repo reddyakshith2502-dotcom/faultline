@@ -12,7 +12,7 @@ from groq import Groq
 
 from .council import LearningEngine, build_council_report
 from .graph import DependencyGraph
-from .memory import Memory
+from .memory import ID_RE, Memory
 from .twin import simulate_deployment
 from .voice import build_voice_briefing
 
@@ -32,6 +32,7 @@ Verdict calibration (use ALL verdicts accurately, never default to BLOCK unneces
 
 Rules:
 - Only cite record IDs that appear in the recalled memories. Never invent incidents, numbers or IDs.
+- In "citations", put ONLY short record IDs (e.g. ["CHG-0955", "COUP-019"]), never full fact sentences.
 - Cite EVERY recalled record ID whose rule, constraint, or metric you rely on (e.g., if mentioning the catalog-warm 01:30 / 02:40 UTC schedule or inventory-sync collision, cite COUP-019 in "citations" alongside CHG-0955).
 - Preserve time windows accurately: COUP-019 requires catalog-warm at 01:30 UTC (before the 02:00 UTC inventory-sync) or after 02:40 UTC — NEVER write ">=01:30 UTC" or say 01:30 is after inventory-sync.
 - Prefer remediation steps with the best historical success rate over textbook order.
@@ -401,7 +402,32 @@ class FaultLineAgent:
         verdict = str(data.get("verdict", "INFO")).upper()
         data["verdict"] = verdict if verdict in VALID_VERDICTS else "INFO"
 
-        cited = [c for c in data.get("citations", []) if isinstance(c, str)]
+        recalled_corpus = " ".join(" ".join((h.get("text") or "").lower().split()) for h in recalled_hits)
+        cited: list[str] = []
+        for raw_c in data.get("citations", []):
+            if not isinstance(raw_c, str):
+                continue
+            item = raw_c.strip()
+            if not item:
+                continue
+            extracted_ids = ID_RE.findall(item)
+            if extracted_ids:
+                cited.extend(extracted_ids)
+                continue
+            norm_item = " ".join(item.lower().split()).rstrip(".")
+            matched_hit_ids = [
+                rec_id
+                for hit in recalled_hits
+                if norm_item and norm_item in " ".join((hit.get("text") or "").lower().split())
+                for rec_id in (hit.get("incident_ids") or [])
+            ]
+            if matched_hit_ids:
+                cited.extend(matched_hit_ids)
+            elif norm_item and norm_item in recalled_corpus:
+                continue
+            else:
+                cited.append(item)
+
         steps = data.get("safe_steps")
         cleaned_steps = [_fix_schedule_phrasing(str(s)) for s in steps] if isinstance(steps, list) else []
         cleaned_reply = _fix_schedule_phrasing(str(data.get("reply") or ""))

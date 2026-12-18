@@ -1347,18 +1347,30 @@ function renderTab() {
     }
 
     const rawHits = (t.recalls || []).flatMap(r => r.results || []);
-    const hitMap = new Map();
-    rawHits.forEach(h => {
-      const core = String(h.text || '').toLowerCase().replace(/\s+/g, ' ').split(' | ')[0].trim().replace(/\.$/, '');
-      if (!core) return;
-      const prev = hitMap.get(core);
-      const hasIds = (h.incident_ids || []).length > 0;
-      const prevIds = prev && (prev.incident_ids || []).length > 0;
-      if (!prev || (!prevIds && hasIds) || (hasIds === prevIds && String(h.text || '').length > String(prev.text || '').length)) {
-        hitMap.set(core, h);
-      }
+    const factStem = txt => String(txt || '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .split(' | ')[0]
+      .trim()
+      .replace(/\s+on\s+(?:\d{4}-\d{2}-\d{2}|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},\s*\d{4})\.?$/, '')
+      .replace(/\.$/, '')
+      .trim();
+    const sortedHits = [...rawHits].sort((a, b) => {
+      const aId = (a.incident_ids || []).length > 0 ? 1 : 0;
+      const bId = (b.incident_ids || []).length > 0 ? 1 : 0;
+      if (aId !== bId) return bId - aId;
+      return String(b.text || '').length - String(a.text || '').length;
     });
-    const hits = [...hitMap.values()];
+    const hits = [];
+    const stems = [];
+    sortedHits.forEach(h => {
+      const stem = factStem(h.text);
+      if (!stem) return;
+      const dup = stems.some(s => stem === s || (stem.length >= 32 && s.length >= 32 && (s.startsWith(stem) || stem.startsWith(s))));
+      if (dup) return;
+      stems.push(stem);
+      hits.push(h);
+    });
     const bankMeta = recordsCount ? ` · bank: ${recordsCount} records (${factsCount} facts)` : '';
     html += `<div class="section-label">Hindsight Facts Recalled (${hits.length} unique${bankMeta})</div>`;
     if (!hits.length) {

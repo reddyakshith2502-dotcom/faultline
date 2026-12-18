@@ -119,13 +119,13 @@ class TestMemoryAndSeeding(unittest.TestCase):
         client = FakeHindsightClient()
         client.canned_results = [
             SimpleNamespace(
-                text="The default rollout pattern for services backed by redis-catalog-cache is canary.",
+                text="catalog-service v7.1 rollout was successful with zero incidents on 2026-11-12.",
                 type="observation",
                 context=None,
                 document_id=None,
             ),
             SimpleNamespace(
-                text="The default rollout pattern for services backed by redis-catalog-cache is canary. | Standard rollout.",
+                text="catalog-service v7.1 rollout was successful with zero incidents. | When: 2026-11-12",
                 type="world",
                 context="change record",
                 document_id="CHG-0955",
@@ -472,7 +472,7 @@ class TestFaultLine2Features(unittest.TestCase):
                             "reply": "Approved. Schedule catalog-warm after the inventory-sync window (≥01:30 UTC, preferably after 02:40 UTC).",
                             "verdict": "APPROVE",
                             "confidence": 95,
-                            "citations": ["CHG-0955"],
+                            "citations": ["CHG-0955", "Default rollout pattern for catalog-service."],
                             "safe_steps": ["Schedule catalog-warm >=01:30 UTC"],
                         }
                     )
@@ -481,6 +481,8 @@ class TestFaultLine2Features(unittest.TestCase):
         )
         res = agent.run("s-safe", "Deploy catalog-service v7.1: run catalog-warm until hit ratio > 90%, canary 5% then 25% then 100%.", memory_on=True)
         self.assertEqual(res["verdict"], "APPROVE")
+        self.assertEqual(res["ungrounded_citations"], [])
+        self.assertGreaterEqual(res["confidence"], 90)
         self.assertIn("at 01:30 UTC, or after 02:40 UTC", res["reply"])
         self.assertNotIn("≥01:30", res["reply"])
         self.assertIn("COUP-019", res["grounded_citations"])
